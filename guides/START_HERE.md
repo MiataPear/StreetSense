@@ -33,7 +33,7 @@ You do **not** need to know how to build this already. Each of us builds **one p
    - GitHub Desktop – <https://desktop.github.com/> (easier than Git commands)
    - The **Claude desktop app** – use the **Code** tab, so Claude can create files and run commands in your project folder for you.
 2. **Make a GitHub account** if you don't have one, and send your username to Doanh. Doanh invites you to the private repo.
-3. **Get the project:** GitHub Desktop → *File → Clone repository* → pick `StreetSense` → choose a folder such as `Documents\StreetSense`.
+3. **Get the project:** accept Doanh's invitation email from GitHub, then GitHub Desktop → *File → Clone repository* → pick `MiataPear/StreetSense` (<https://github.com/MiataPear/StreetSense>) → choose a folder such as `Documents\StreetSense`.
 4. **Open the project in Claude:** Claude desktop app → **Code** tab → choose the `StreetSense` folder.
 5. **Paste the first prompt from your own guide.** Claude will set up Python for you and explain each step.
 
