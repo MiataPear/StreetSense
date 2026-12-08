@@ -75,7 +75,7 @@ With 3 people and ~3 weeks, only **Must** requirements and SC-1/2/3 are in scope
 
 ## Team status (for the instructor)
 
-Bùi Đàm Quân and Mahmoud Ahmed Sabry did not take part in the work so far, so the core team of three covers every task. They are informed in writing (date: ____). If they later contribute, log it below. The contribution record (this file, Trello, Google Sheet, GitHub history) goes to the instructor with the report.
+Bùi Đàm Quân and Mahmoud Ahmed Sabry did not take part in the work so far, so the core team of three covers every task. They are informed in writing (date: ____). If they later contribute, log it below. The contribution record (this file, `StreetSense_ToDo.xlsx`, Google Sheet, GitHub history) goes to the instructor with the report.
 
 ## Contribution log
 

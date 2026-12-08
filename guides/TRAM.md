@@ -29,13 +29,13 @@ camera / video ─► YOLOv8 finds vehicles ─► ByteTrack follows them ─►
 
 ## Your tasks, in order
 
-### T1 – Count vehicles in a video · Trello: *Vehicle counting on a sample video* · due **Sat 12 Dec**
+### T1 – Count vehicles in a video · due **Sat 12 Dec**
 Paste: *(prefix)* **Task T1.** Set up a Python virtual environment and install `ultralytics` and `opencv-python`. Then build `vision/` step by step: (1) open my video and show it; (2) detect motorcycle/car/bus/truck with YOLOv8n; (3) track them with ByteTrack; (4) a calibration tool where I click two points on a still frame to set the counting line, saved to a config file; (5) count each vehicle once when it crosses the line, with direction A→B / B→A, ignoring vehicles that wobble on the line; (6) print the running totals and the FPS. The input (webcam or file) must be chosen in the config file, not in the code.
 
 ✓ Done when: the program prints counts by type and direction for your sample video, and the FPS is shown. If FPS is below 10, ask Claude to make it faster (smaller image size, skip frames).
 For Lab 5: be ready to run it live on your sample video and explain the pipeline above.
 
-### T2 – Records, sending, never losing data · Trello: *30-s records, outbox, replay audit tool* · due **Fri 18 Dec**
+### T2 – Records, sending, never losing data · due **Fri 18 Dec**
 Paste: *(prefix)* **Task T2.** Turn the counts into traffic records exactly as in `common/records.md` (unit `vc-01`, `seq` that never repeats, `ts` at :00/:30 UTC, `mode`, `quality`, counts, total, fps). Save each finished record to a local SQLite "outbox" first, then send it to `http://127.0.0.1:8000/ingest` in batches, oldest first, and only remove it from the outbox when the server says `accepted` or `duplicate`. Also send a heartbeat every 60 s. Test it with `tools/mock_server.py`, including: stop the mock for 3 minutes, start it again, and check nothing is missing. Also a crash test: kill the program, restart it, no finished record lost. The server address and credential must come from a config/.env file, not the code.
 
 ✓ Done when: the mock receiver page (<http://127.0.0.1:8000/>) shows your records `accepted`, and after the 3-minute stop every `seq` arrived with none missing (ask Claude for a small script that checks the `seq` numbers in `tools/mock_received.jsonl`).

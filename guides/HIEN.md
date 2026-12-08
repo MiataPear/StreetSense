@@ -42,7 +42,7 @@ Everything else (30-s statistics, quality flags, humidity correction, Wi-Fi, buf
 
 ## Your tasks, in order
 
-### H1 – Component request · Trello: *Component request* · due **Thu 10 Dec**
+### H1 – Component request · due **Thu 10 Dec**
 Read [`docs/COMPONENT_REQUEST.md`](../docs/COMPONENT_REQUEST.md), check it with Doanh, and fill in the date. Doanh sends it to the instructor. If the instructor says some items are not provided, tell Doanh which ones; only then do we think about buying.
 ✓ Done when: the request is sent and you know which parts are coming and when.
 
@@ -52,7 +52,7 @@ Paste: *(prefix)* **Task H2.** Help me install the PlatformIO and Wokwi extensio
 ✓ Done when: the Wokwi simulation runs and prints readings every 2 s, and pressing the buttons changes them. Screenshot it.
 For Lab 5: show the simulation live, explain what each real sensor will measure, and show the component request.
 
-### H3 – The firmware logic (in the simulator) · Trello: *ESP32 firmware sending to server* · due **Fri 18 Dec**
+### H3 – The firmware logic (in the simulator) · due **Fri 18 Dec**
 Do this in several chats, one step each, all in the `esp32-sim` environment. To test sending, run the mock receiver on your laptop (`python tools/mock_server.py`). In H3-1 ask Claude how the Wokwi simulator can reach it (Wokwi's IoT gateway, or a free Cloudflare quick tunnel that gives the mock a public address).
 
 | Step | Paste *(prefix)* **Task H3-n** and then… | ✓ Check |

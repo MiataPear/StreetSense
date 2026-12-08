@@ -14,7 +14,7 @@ You do **not** need to know how to build this already. Each of us builds **one p
 2. **A fake server for testing.** Until the real server is ready, send your records to the *mock receiver* (`tools/mock_server.py`). It checks your records exactly like the real server will and tells you `accepted` / `duplicate` / `rejected` with a reason.
 3. **Your own folder.** Trâm only edits `vision/`, Hiển only edits `firmware/`, Doanh edits `server/`, `tools/`, `tests/`. Nobody edits someone else's folder, so we never overwrite each other.
 4. **Your own test log.** Write your results in `report/logs/<your name>.md` (e.g. `report/logs/tram.md`). Doanh merges them into the final report.
-5. **Trello** ([board](https://trello.com/b/HWRvvZE4/streetsense-build-plan)): move your card to **Doing** when you start and **Done** when the "✓" check is true.
+5. **To-do list:** [`StreetSense_ToDo.xlsx`](../StreetSense_ToDo.xlsx) in the project folder. Set your task's **Status** to *Doing* when you start and *Done* when the "✓" check is true, then commit it with your work.
 
 ## The only days we need each other
 
@@ -51,6 +51,6 @@ If GitHub Desktop says there is a *conflict*, don't guess: ask Claude ("GitHub D
 - **Start every chat with your guide's prefix** so Claude knows the project.
 - **One task per chat.** When a task is done, start a new chat for the next one.
 - **Ask "why?"** whenever you don't understand. At the demo you must explain your part yourself.
-- **Check the "✓" yourself** before moving the Trello card to Done.
+- **Check the "✓" yourself** before setting your task to Done in the to-do list.
 - **Never paste passwords** (Wi-Fi, accounts) into code or chat. Claude will show you where secrets go (a file that is not uploaded to GitHub).
 - We declare AI use in the report (the RSD already has an AI-use table). Note in your log which tasks Claude helped with and how you checked them.

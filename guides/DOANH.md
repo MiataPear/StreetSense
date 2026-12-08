@@ -17,8 +17,7 @@ Until the real units are ready you feed it with a **fake-unit script**, so you n
 | # | Job | Why |
 |---|---|---|
 | L1 | Create a **private GitHub repo** `StreetSense`, push this folder, invite Trâm and Hiển | They need the code and guides. Ask Claude: *"Help me create a private GitHub repo and push this folder, step by step, with GitHub Desktop."* |
-| L2 | Send the group: the Trello link, `guides/START_HERE.md`, and each person's guide | So each person can start alone |
-| L3 | Invite Trâm and Hiển to the Trello board (Share button) | Cards are their to-do list |
+| L2 | Send the group: `guides/START_HERE.md`, each person's guide, and the to-do list `StreetSense_ToDo.xlsx` | So each person can start alone |
 | L4 | Tell Quân and Mahmoud, in writing, that the work has been split among three people, and note the date in `docs/TEAM_PLAN.md` | Transparent record for the instructor |
 | L4b | Send [`docs/COMPONENT_REQUEST.md`](../docs/COMPONENT_REQUEST.md) to the instructor by **Thu 10 Dec** (check it with Hiển, fill in the date) | The course provides components in week 12; Hiển works in the simulator until they arrive |
 | L5 | Write the English privacy notice text and send it to Hiển (he does the Vietnamese) by Sun 13 Dec | Needed for the site (NFR-LEG-01) |
@@ -48,6 +47,6 @@ Your report sections: 1 Introduction, 2 Requirements summary, 3 Architecture, 4.
 
 ## Checking on the others without blocking them
 
-- Look at Trello and GitHub (commits in `vision/` and `firmware/`) once a day.
+- Look at the to-do list (`StreetSense_ToDo.xlsx`, sheet *Progress*) and GitHub (commits in `vision/` and `firmware/`) once a day.
 - If a card is past its due date with no message: one written reminder in the group chat, then help or take it over (see `docs/TEAM_PLAN.md`).
 - If someone is stuck for more than 30 minutes, they message you with a screenshot. A 10-minute call often saves a day.

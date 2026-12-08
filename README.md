@@ -6,6 +6,7 @@ VinUniversity CECS, Intro to ECS, Challenge 17, Team 2.
 - Requirements: [`docs/StreetSense_RSD_v4_0.pdf`](docs/StreetSense_RSD_v4_0.pdf)
 - **New team member? Start with [`guides/START_HERE.md`](guides/START_HERE.md)**, then your own guide (`DOANH.md`, `TRAM.md`, `HIEN.md`)
 - Build plan (one step per chat): [`ROADMAP.md`](ROADMAP.md)
+- Team to-do list (who does what, status): [`StreetSense_ToDo.xlsx`](StreetSense_ToDo.xlsx)
 - Mock receiver to test a unit alone: `python tools/mock_server.py`
 - Data contract between all parts: [`common/records.md`](common/records.md)
 - Test results for the report: [`report/TEST_LOG.md`](report/TEST_LOG.md)
