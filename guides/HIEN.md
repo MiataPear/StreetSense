@@ -8,10 +8,10 @@ A small box mounted beside the road. Inside:
 
 | Part | What it does |
 |---|---|
-| **ESP32** board | A tiny computer with Wi-Fi. Runs your program. |
+| **ESP32-S3** board (ESP32-S3-DevKitC-1 N16R8) | A tiny computer with Wi-Fi. Runs your program. Has a colour LED on the board. |
 | **PMS5003** | Dust sensor: measures PM1.0, PM2.5, PM10 (µg/m³) with a small fan and a laser. |
 | **SHT31** | Temperature (°C) and humidity (%RH) sensor. |
-| LED(s) | Show the state: online / connecting / offline / sensor fault. |
+| The board's RGB LED | Shows the state by colour: online / connecting / offline / sensor fault. |
 | 5 V adapter | Power. Only low-voltage DC enters the box (NFR-SAF-01). |
 
 Every 2 seconds the ESP32 reads the sensors. Every 30 seconds it packs the average, minimum and maximum into a JSON *environmental record* and sends it over Wi-Fi to the server. If Wi-Fi drops, it keeps the records in memory and sends them later, so nothing is lost.
@@ -38,7 +38,7 @@ Everything else (30-s statistics, quality flags, humidity correction, Wi-Fi, buf
 
 ## Every chat starts with this prefix
 
-> Read `guides/HIEN.md`, `common/records.md` and `docs/StreetSense_RSD_v4_0.pdf` (Chapter 4). I'm a mechanical student and a complete beginner in electronics programming. I work only in the `firmware/` folder, using PlatformIO with the Arduino framework on an ESP32 DevKit, running in the Wokwi simulator until the real parts arrive. Explain each step before you do it and tell me how to check it worked. Log results in `report/logs/hien.md`.
+> Read `guides/HIEN.md`, `common/records.md` and `docs/StreetSense_RSD_v4_0.pdf` (Chapter 4). I'm a mechanical student and a complete beginner in electronics programming. I work only in the `firmware/` folder, using PlatformIO with the Arduino framework on an ESP32-S3-DevKitC-1 N16R8 (board `esp32-s3-devkitc-1`, 16 MB flash, 8 MB PSRAM), running in the Wokwi simulator until the real parts arrive. Explain each step before you do it and tell me how to check it worked. Log results in `report/logs/hien.md`.
 
 ## Your tasks, in order
 
@@ -47,7 +47,7 @@ Read [`docs/COMPONENT_REQUEST.md`](../docs/COMPONENT_REQUEST.md), check it with 
 ✓ Done when: the request is sent and you know which parts are coming and when.
 
 ### H2 – Firmware running in the simulator · due **Sun 13 Dec** (Lab 5 demo)
-Paste: *(prefix)* **Task H2.** Help me install the PlatformIO and Wokwi extensions in VS Code (Wokwi needs a free licence) and make a project in `firmware/` with two build environments: `esp32-sim` (simulated sensors, for Wokwi) and `esp32` (real PMS5003 + SHT31, to be written later). Put all sensor reading behind one small interface so only that part differs. In the simulated version, produce realistic readings (PM2.5 around 20–80 µg/m³ with slow changes, 24–32 °C, 60–95 %RH) and add two push-buttons in the Wokwi diagram: one causes a PM2.5 spike, one causes a sensor fault. Add one LED. Then print PM1.0, PM2.5, PM10, temperature and humidity to the serial monitor every 2 seconds.
+Paste: *(prefix)* **Task H2.** Help me install the PlatformIO and Wokwi extensions in VS Code (Wokwi needs a free licence) and make a project in `firmware/` with two build environments: `esp32-sim` (simulated sensors, for Wokwi) and `esp32` (real PMS5003 + SHT31, to be written later). Put all sensor reading behind one small interface so only that part differs. In the simulated version, produce realistic readings (PM2.5 around 20–80 µg/m³ with slow changes, 24–32 °C, 60–95 %RH) and add two push-buttons in the Wokwi diagram: one causes a PM2.5 spike, one causes a sensor fault. Use the ESP32-S3 DevKitC-1 board in the Wokwi diagram and its built-in RGB LED (if Wokwi doesn't show it, add one LED instead). Then print PM1.0, PM2.5, PM10, temperature and humidity to the serial monitor every 2 seconds.
 
 ✓ Done when: the Wokwi simulation runs and prints readings every 2 s, and pressing the buttons changes them. Screenshot it.
 For Lab 5: show the simulation live, explain what each real sensor will measure, and show the component request.
@@ -66,7 +66,7 @@ Do this in several chats, one step each, all in the `esp32-sim` environment. To 
 Write in your log that these tests were done **in simulation**; we repeat the important ones on the real board in H6.
 
 ### H6 – Real hardware (when the parts arrive)
-Paste: *(prefix)* **Task H6.** The parts have arrived. Write the real sensor layer for the `esp32` environment: PMS5003 (5 V power, UART2) and SHT31 (3.3 V, I2C), plus the LED. Give me a wiring table and a simple diagram, check the pins against the datasheets and warn me about anything that could damage a part. Start with a "blink" test so I know uploading works, then a test that only prints the real readings, then switch on the full firmware.
+Paste: *(prefix)* **Task H6.** The parts have arrived. Write the real sensor layer for the `esp32` environment: PMS5003 (5 V power, a hardware UART) and SHT31 (3.3 V, I2C), plus the board's RGB LED. The board is an ESP32-S3-DevKitC-1 N16R8 on a screw-terminal expansion board: set PlatformIO up for its 16 MB flash and 8 MB PSRAM, and only use GPIOs that are free on this board (not the pins used by the flash/PSRAM or USB). Give me a wiring table and a simple diagram, check the pins against the datasheets and warn me about anything that could damage a part. Start with a "blink" test so I know uploading works, then a test that only prints the real readings, then switch on the full firmware.
 
 Safety: **unplug USB before changing wires.** Double-check 5 V and 3.3 V before plugging in – the SHT31 must not get 5 V on its data pins.
 ✓ Done when: real readings look sensible (breathe on the SHT31: humidity goes up; PM2.5 indoors is usually 5–60) and real records arrive at the server. Then repeat H3-5 (outage + power cut) on the real board.
