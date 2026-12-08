@@ -1,0 +1,7 @@
+{
+  "kind": "environmental", "schema_version": 1, "unit_id": "es-01", "seq": 5,
+  "ts": "2026-12-08T06:30:00Z", "mode": "test", "quality": "ok",
+  "sample_count": 15, "pm25_mean": 20.0, "pm25_min": 18.0, "pm25_max": 22.0,
+  "pm25_raw_mean": 20.0, "humidity_corrected": false,
+  "pm1_mean": 15.0, "pm10_mean": 30.0, "temp_c_mean": 25.0, "rh_mean": 60.0
+}

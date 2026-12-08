@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://streetsense.local/schemas/heartbeat.schema.json",
+  "title": "StreetSense heartbeat (v1)",
+  "description": "60-second status report from either field unit. See common/records.md section 5. FR-VC-12, FR-ES-12.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind", "schema_version", "unit_id", "ts", "mode",
+    "sw_version", "uptime_s", "rssi_dbm", "buffer_depth", "dropped_records", "fps"
+  ],
+  "properties": {
+    "kind": { "const": "heartbeat" },
+    "schema_version": { "const": 1 },
+    "unit_id": { "type": "string", "pattern": "^[a-z0-9-]{3,32}$" },
+    "ts": {
+      "type": "string",
+      "description": "Moment the heartbeat was sent, UTC, whole seconds.",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "mode": { "enum": ["live", "replay", "synthetic"] },
+    "sw_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "uptime_s": { "type": "integer", "minimum": 0 },
+    "rssi_dbm": { "type": ["integer", "null"], "minimum": -127, "maximum": 0 },
+    "buffer_depth": { "type": "integer", "minimum": 0 },
+    "dropped_records": { "type": "integer", "minimum": 0 },
+    "fps": { "type": ["number", "null"], "minimum": 0, "maximum": 240 }
+  }
+}

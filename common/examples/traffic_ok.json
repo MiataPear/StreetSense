@@ -1,0 +1,11 @@
+{
+  "kind": "traffic", "schema_version": 1, "unit_id": "vc-01", "seq": 1042,
+  "ts": "2026-12-08T06:30:00Z", "mode": "live", "quality": "ok",
+  "counts": {
+    "motorcycle": { "ab": 21, "ba": 17 },
+    "car": { "ab": 3, "ba": 2 },
+    "bus": { "ab": 0, "ba": 1 },
+    "truck": { "ab": 1, "ba": 0 }
+  },
+  "total": 45, "fps": 12.4
+}

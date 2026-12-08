@@ -1,0 +1,6 @@
+{
+  "kind": "heartbeat", "schema_version": 1, "unit_id": "es-01",
+  "ts": "2026-12-08T06:31:07Z", "mode": "live",
+  "sw_version": "0.3.1", "uptime_s": 86213, "rssi_dbm": -61,
+  "buffer_depth": 0, "dropped_records": 0, "fps": null
+}

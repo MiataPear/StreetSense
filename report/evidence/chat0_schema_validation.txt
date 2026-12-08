@@ -1,0 +1,17 @@
+OK   batch_ok.json                              expected valid   schema=batch         
+OK   environmental_fault_no_reading.json        expected valid   schema=environmental 
+OK   environmental_ok.json                      expected valid   schema=environmental 
+OK   heartbeat_es.json                          expected valid   schema=heartbeat     
+OK   heartbeat_vc.json                          expected valid   schema=heartbeat     
+OK   invalid_batch_too_many.json                expected invalid schema=batch         records: [{'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}, {'kind': 'heartbeat'}] is too long
+OK   invalid_env_bad_mode.json                  expected invalid schema=environmental mode: 'test' is not one of ['live', 'replay', 'synthetic']
+OK   invalid_env_rh_over_100.json               expected invalid schema=environmental rh_mean: 104.0 is greater than the maximum of 100
+OK   invalid_env_two_quality_flags.json         expected invalid schema=environmental quality: ['ok', 'warmup'] is not one of ['ok', 'warmup', 'suspect', 'fault']
+OK   invalid_heartbeat_has_password.json        expected invalid schema=heartbeat     (top): Additional properties are not allowed ('wifi_password' was unexpected)
+OK   invalid_traffic_missing_direction.json     expected invalid schema=traffic       counts/motorcycle: 'ba' is a required property
+OK   invalid_traffic_negative_seq.json          expected invalid schema=traffic       seq: -1 is less than the minimum of 0
+OK   invalid_traffic_ts_not_aligned.json        expected invalid schema=traffic       ts: '2026-12-08T06:30:17Z' does not match '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:(00|30)Z$'
+OK   traffic_ok.json                            expected valid   schema=traffic       
+OK   traffic_replay_with_bicycle.json           expected valid   schema=traffic       
+
+All examples behaved as expected.

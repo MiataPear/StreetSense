@@ -1,0 +1,9 @@
+{
+  "kind": "environmental", "schema_version": 1, "unit_id": "es-01", "seq": 878,
+  "ts": "2026-12-08T06:30:30Z", "mode": "live", "quality": "fault",
+  "sample_count": 0,
+  "pm25_mean": null, "pm25_min": null, "pm25_max": null,
+  "pm25_raw_mean": null, "humidity_corrected": false,
+  "pm1_mean": null, "pm10_mean": null,
+  "temp_c_mean": 24.9, "rh_mean": 81.7
+}

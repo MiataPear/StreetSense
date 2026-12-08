@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://streetsense.local/schemas/batch.schema.json",
+  "title": "StreetSense ingest batch (v1)",
+  "description": "Body of one POST from a unit: 1 to 10 records (FR-DS-02). Each record is checked against its own schema by the server, one by one, so one bad record does not reject the others.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["records"],
+  "properties": {
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["traffic", "environmental", "heartbeat"] } }
+      }
+    }
+  }
+}

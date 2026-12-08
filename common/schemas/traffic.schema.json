@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://streetsense.local/schemas/traffic.schema.json",
+  "title": "StreetSense traffic record (v1)",
+  "description": "One 30-second interval of line crossings from the Vehicle Counting Unit. See common/records.md section 2. FR-VC-06, FR-VC-07.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schema_version", "unit_id", "seq", "ts", "mode", "quality", "counts", "total", "fps"],
+  "properties": {
+    "kind": { "const": "traffic" },
+    "schema_version": { "const": 1 },
+    "unit_id": { "type": "string", "pattern": "^[a-z0-9-]{3,32}$" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "ts": {
+      "type": "string",
+      "description": "Interval start, UTC, on a :00 or :30 boundary.",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:(00|30)Z$"
+    },
+    "mode": { "enum": ["live", "replay", "synthetic"] },
+    "quality": { "enum": ["ok", "warmup", "suspect", "fault"] },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["motorcycle", "car", "bus", "truck"],
+      "properties": {
+        "motorcycle": { "$ref": "#/$defs/directional" },
+        "car": { "$ref": "#/$defs/directional" },
+        "bus": { "$ref": "#/$defs/directional" },
+        "truck": { "$ref": "#/$defs/directional" },
+        "bicycle": { "$ref": "#/$defs/directional" }
+      }
+    },
+    "total": { "type": "integer", "minimum": 0 },
+    "fps": { "type": "number", "minimum": 0, "maximum": 240 }
+  },
+  "$defs": {
+    "directional": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ab", "ba"],
+      "properties": {
+        "ab": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "ba": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    }
+  }
+}

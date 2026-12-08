@@ -1,0 +1,64 @@
+# ------------------------------------------------------------
+# StreetSense .gitignore
+# Purpose: keep secrets, big files and junk OUT of the repo.
+# NFR-SEC-07: no credential or network password in the repository.
+# NFR-SEC-01: no video frames / images from the street in the repository.
+# ------------------------------------------------------------
+
+# ---- Secrets (never commit these) ----
+.env
+.env.*
+!.env.example
+*.secret
+*secrets*
+!**/secrets.example.*
+credentials*.json
+*.pem
+*.key
+# ESP32 firmware site config (Wi-Fi password, unit credential)
+firmware/**/include/secrets.h
+firmware/**/data/config.json
+
+# ---- Local databases and outboxes (contain runtime data) ----
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+tools/mock_received.jsonl
+
+# ---- Videos, frames, model weights (large / privacy) ----
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+*.onnx
+vision/videos/
+vision/debug_frames/
+runs/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---- PlatformIO ----
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# ---- Editors / OS ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- Claude Code local settings ----
+.claude/settings.local.json
