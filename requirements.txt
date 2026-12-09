@@ -1,1 +1,7 @@
 jsonschema>=4.18
+# Data service (Chat 2)
+fastapi>=0.110
+uvicorn>=0.29
+# Tests
+pytest>=8
+httpx>=0.27
