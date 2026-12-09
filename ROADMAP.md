@@ -2,7 +2,7 @@
 
 Source documents (in this folder):
 - `docs/StreetSense_RSD_v4_0.pdf` – the requirements (what to build, how it is tested)
-- `docs/project_plan_tasktable.csv` – the team's task sheet (who, which parts: YOLOv8 + ByteTrack, ESP32 + PMS5003 + SHT31, database, Chart.js)
+- `docs/project_plan_tasktable.csv` – the team's task sheet (who, which parts: YOLOv8 + ByteTrack, ESP32 + PMS5003 + SHT41, database, Chart.js)
 - `docs/TEAM_PLAN.md` – who does which chat/task, due dates, contribution log
 - `guides/` – **one self-contained beginner guide per person** (START_HERE, DOANH, TRAM, HIEN) so each part is built independently; Trâm and Hiển test against `tools/mock_server.py` until the real server is ready
 
@@ -24,7 +24,7 @@ Every starter prompt begins the same way so the new chat knows the context:
 ```
  Camera / video ──► [1] Vehicle Counting Unit (Python on laptop)  ──┐  traffic records every 30 s
                                                                      ├──► [3] Data Service (Python web server + database)
- Street air ─────► [2] Environmental Unit (ESP32 + PMS5003 + SHT31) ─┘       ├─ alert engine
+ Street air ─────► [2] Environmental Unit (ESP32 + PMS5003 + SHT41) ─┘       ├─ alert engine
                                                                              ├─ web dashboard (charts, map, alerts, health)
                                                                              └─ [4] Queue Clearance Simulator (web page)
 ```
@@ -39,7 +39,7 @@ Three success criteria decide whether the project passes:
 | Part | Choice | Why |
 |---|---|---|
 | Vehicle counting | Python 3.11, `ultralytics` YOLOv8n (has ByteTrack built in), OpenCV | Matches team sheet; runs on a laptop without a GPU at ~10 FPS with small input size |
-| Environmental unit | ESP32-S3-DevKitC-1 N16R8 + PMS5003 + SHT31, Arduino framework in PlatformIO (VS Code) | Matches team sheet; huge number of examples online |
+| Environmental unit | ESP32-S3-DevKitC-1 N16R8 + PMS5003 + SHT41, Arduino framework in PlatformIO (VS Code) | Matches team sheet; huge number of examples online |
 | Data service | Python **FastAPI** + **SQLite** | One language (Python) for everything on the laptop; free; easy to test. (The sheet mentions Supabase/PostgreSQL – that also works, but adds a second system to learn.) |
 | Dashboard + simulator | Plain HTML/JS + **Chart.js** + **Leaflet** (map), served by FastAPI | No build tools needed |
 | HTTPS (NFR-SEC-06) | Cloudflare Tunnel (free) in front of the laptop server | Gives a real `https://` address at 0 USD |
@@ -72,7 +72,7 @@ Intro to ECS/
 - Install Python 3.11, VS Code, Git, PlatformIO extension.
 - Create the folders above, a `README.md` with setup steps, a `.gitignore` that keeps secrets out (NFR-SEC-07).
 - Write `common/records.md` + JSON Schemas for: **traffic record** (FR-VC-07), **environmental record** (FR-ES-08), **heartbeat** (FR-VC-12 / FR-ES-12). Every record has `unit_id`, `seq`, `ts` (UTC, :00/:30), `mode` (live/replay/synthetic), `quality`.
-- Hardware shopping list under 100 USD (NFR-COS-01): ESP32-S3-DevKitC-1 N16R8 (RGB LED on board) + matching screw-terminal board, PMS5003, SHT31, 5 V/2 A adapter, louvred enclosure, jumper wires, breadboard, cable ties/clamps. **Order now** – delivery takes days.
+- Hardware shopping list under 100 USD (NFR-COS-01): ESP32-S3-DevKitC-1 N16R8 (RGB LED on board) + matching screw-terminal board, PMS5003, SHT41, 5 V/2 A adapter, louvred enclosure, jumper wires, breadboard, cable ties/clamps. **Order now** – delivery takes days.
 
 > Starter prompt: *(common prefix)* Help me install the tools, create the folder structure and git repo, write the record definitions in `common/`, and make a hardware shopping list under 100 USD with Vietnamese shops (Shopee / Hshop / Lazada).
 
@@ -135,11 +135,11 @@ Intro to ECS/
 
 ### [ ] Chat 7 – ESP32 hardware bring-up (1–2 days, needs the parts)
 **Goal:** read the sensors on a breadboard.
-- Wiring diagram: PMS5003 (5 V power, UART RX/TX), SHT31 (3.3 V, I2C), status LED(s). Only ≤ 12 V DC in the box (NFR-SAF-01).
+- Wiring diagram: PMS5003 (5 V power, UART RX/TX), SHT41 (3.3 V, I2C), status LED(s). Only ≤ 12 V DC in the box (NFR-SAF-01).
 - Simple sketch printing PM1.0/2.5/10, temperature, RH to the serial monitor.
 - Check temperature/RH against a reference thermometer (NFR-PER-04); note sensor self-heating.
 
-> Starter prompt: *(common prefix)* I have the ESP32, PMS5003 and SHT31. Give me a wiring diagram and a first PlatformIO sketch that prints all readings.
+> Starter prompt: *(common prefix)* I have the ESP32, PMS5003 and SHT41. Give me a wiring diagram and a first PlatformIO sketch that prints all readings.
 
 ### [ ] Chat 8 – ESP32 firmware (3–4 days)
 **Goal:** a field-ready environmental unit.
@@ -187,7 +187,7 @@ Suggested outline (follows the engineering design process used in the RSD; adjus
 3. **System architecture** – block diagram, data flow, record format, operating modes.
 4. **Sub-system design & component selection** (Steps 5–6 the RSD left out):
    - 4.1 Vehicle Counting Unit (why YOLOv8n + ByteTrack, line-crossing logic, privacy)
-   - 4.2 Environmental Sensing Unit (why ESP32/PMS5003/SHT31, wiring, firmware, enclosure, humidity correction)
+   - 4.2 Environmental Sensing Unit (why ESP32/PMS5003/SHT41, wiring, firmware, enclosure, humidity correction)
    - 4.3 Data Service, Dashboard & Alerting (API, database, alert state machine, UI)
    - 4.4 Queue Clearance Simulator
    - 4.5 Bill of materials and cost vs. 100 USD

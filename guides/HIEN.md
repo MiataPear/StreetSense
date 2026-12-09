@@ -10,7 +10,7 @@ A small box mounted beside the road. Inside:
 |---|---|
 | **ESP32-S3** board (ESP32-S3-DevKitC-1 N16R8) | A tiny computer with Wi-Fi. Runs your program. Has a colour LED on the board. |
 | **PMS5003** | Dust sensor: measures PM1.0, PM2.5, PM10 (µg/m³) with a small fan and a laser. |
-| **SHT31** | Temperature (°C) and humidity (%RH) sensor. |
+| **SHT41** | Temperature (°C) and humidity (%RH) sensor. |
 | The board's RGB LED | Shows the state by colour: online / connecting / offline / sensor fault. |
 | 5 V adapter | Power. Only low-voltage DC enters the box (NFR-SAF-01). |
 
@@ -26,7 +26,7 @@ You **don't need any components to start.** You write the firmware now and run i
 
 The trick: the firmware has **one small "sensor layer"** with two versions, chosen by a setting in `platformio.ini`:
 - `esp32-sim`: simulated sensors (runs in Wokwi, no hardware);
-- `esp32`: real PMS5003 + SHT31 (when the parts arrive).
+- `esp32`: real PMS5003 + SHT41 (when the parts arrive).
 
 Everything else (30-s statistics, quality flags, humidity correction, Wi-Fi, buffering, sending) is the **same code** in both, so the work you do now is not wasted. When the parts arrive you only write the real sensor layer and wire it up (task H6).
 
@@ -47,7 +47,7 @@ Read [`docs/COMPONENT_REQUEST.md`](../docs/COMPONENT_REQUEST.md), check it with 
 ✓ Done when: the request is sent and you know which parts are coming and when.
 
 ### H2 – Firmware running in the simulator · due **Sun 13 Dec** (Lab 5 demo)
-Paste: *(prefix)* **Task H2.** Help me install the PlatformIO and Wokwi extensions in VS Code (Wokwi needs a free licence) and make a project in `firmware/` with two build environments: `esp32-sim` (simulated sensors, for Wokwi) and `esp32` (real PMS5003 + SHT31, to be written later). Put all sensor reading behind one small interface so only that part differs. In the simulated version, produce realistic readings (PM2.5 around 20–80 µg/m³ with slow changes, 24–32 °C, 60–95 %RH) and add two push-buttons in the Wokwi diagram: one causes a PM2.5 spike, one causes a sensor fault. Use the ESP32-S3 DevKitC-1 board in the Wokwi diagram and its built-in RGB LED (if Wokwi doesn't show it, add one LED instead). Then print PM1.0, PM2.5, PM10, temperature and humidity to the serial monitor every 2 seconds.
+Paste: *(prefix)* **Task H2.** Help me install the PlatformIO and Wokwi extensions in VS Code (Wokwi needs a free licence) and make a project in `firmware/` with two build environments: `esp32-sim` (simulated sensors, for Wokwi) and `esp32` (real PMS5003 + SHT41, to be written later). Put all sensor reading behind one small interface so only that part differs. In the simulated version, produce realistic readings (PM2.5 around 20–80 µg/m³ with slow changes, 24–32 °C, 60–95 %RH) and add two push-buttons in the Wokwi diagram: one causes a PM2.5 spike, one causes a sensor fault. Use the ESP32-S3 DevKitC-1 board in the Wokwi diagram and its built-in RGB LED (if Wokwi doesn't show it, add one LED instead). Then print PM1.0, PM2.5, PM10, temperature and humidity to the serial monitor every 2 seconds.
 
 ✓ Done when: the Wokwi simulation runs and prints readings every 2 s, and pressing the buttons changes them. Screenshot it.
 For Lab 5: show the simulation live, explain what each real sensor will measure, and show the component request.
@@ -66,18 +66,18 @@ Do this in several chats, one step each, all in the `esp32-sim` environment. To 
 Write in your log that these tests were done **in simulation**; we repeat the important ones on the real board in H6.
 
 ### H6 – Real hardware (when the parts arrive)
-Paste: *(prefix)* **Task H6.** The parts have arrived. Write the real sensor layer for the `esp32` environment: PMS5003 (5 V power, a hardware UART) and SHT31 (3.3 V, I2C), plus the board's RGB LED. The board is an ESP32-S3-DevKitC-1 N16R8 on a screw-terminal expansion board: set PlatformIO up for its 16 MB flash and 8 MB PSRAM, and only use GPIOs that are free on this board (not the pins used by the flash/PSRAM or USB). Give me a wiring table and a simple diagram, check the pins against the datasheets and warn me about anything that could damage a part. Start with a "blink" test so I know uploading works, then a test that only prints the real readings, then switch on the full firmware.
+Paste: *(prefix)* **Task H6.** The parts have arrived. Write the real sensor layer for the `esp32` environment: PMS5003 (5 V power, a hardware UART) and SHT41 (3.3 V, I2C), plus the board's RGB LED. The board is an ESP32-S3-DevKitC-1 N16R8 on a screw-terminal expansion board: set PlatformIO up for its 16 MB flash and 8 MB PSRAM, and only use GPIOs that are free on this board (not the pins used by the flash/PSRAM or USB). Give me a wiring table and a simple diagram, check the pins against the datasheets and warn me about anything that could damage a part. Start with a "blink" test so I know uploading works, then a test that only prints the real readings, then switch on the full firmware.
 
-Safety: **unplug USB before changing wires.** Double-check 5 V and 3.3 V before plugging in – the SHT31 must not get 5 V on its data pins.
-✓ Done when: real readings look sensible (breathe on the SHT31: humidity goes up; PM2.5 indoors is usually 5–60) and real records arrive at the server. Then repeat H3-5 (outage + power cut) on the real board.
+Safety: **unplug USB before changing wires.** Double-check 5 V and 3.3 V before plugging in – the SHT41 must not get 5 V on its data pins.
+✓ Done when: real readings look sensible (breathe on the SHT41: humidity goes up; PM2.5 indoors is usually 5–60) and real records arrive at the server. Then repeat H3-5 (outage + power cut) on the real board.
 
 ### H4 – Box and site · due **Tue 15 Dec** (site) / **Fri 18 Dec** (box)
 - **Site checklist** (ask Claude to make it from RSD NFR-ENV-01/04/06, NFR-SEC-03): sheltered from rain and sun, box 1.5–3 m high, ≥ 2 m from exhausts, camera spot ≥ 10 m before the stop line, power and Wi-Fi in reach, installable with clamps and cable ties without drilling (NFR-SAF-02). Visit 1–2 sites, fill it in, take photos.
 - **Vietnamese privacy notice** for the camera spot: Doanh sends you the English text; you write the Vietnamese version.
-- **Enclosure:** vents (louvres) so air reaches the sensors but rain and insects don't (NFR-ENV-03), the PMS5003 inlet facing down or sideways, the ESP32 away from the SHT31 so its heat doesn't change the temperature reading. This is your mechanical strength: sketch it, photo it.
+- **Enclosure:** vents (louvres) so air reaches the sensors but rain and insects don't (NFR-ENV-03), the PMS5003 inlet facing down or sideways, the ESP32 away from the SHT41 so its heat doesn't change the temperature reading. This is your mechanical strength: sketch it, photo it.
 
 ### H5 – Temperature/humidity accuracy · after H6 (target Fri 18 Dec)
-Put the box next to a normal digital thermometer/hygrometer for 30 minutes and write both readings every 5 minutes. ✓ Pass if within ±1 °C and ±5 %RH (NFR-PER-04). Log the table and a photo.
+Put the box next to the reference hygrometer (the lab's, or our Xiaomi Mijia) for 30 minutes and write both readings every 5 minutes. ✓ Pass if within ±1 °C and ±5 %RH (NFR-PER-04). Log the table and a photo.
 
 ### H6b – Joining up · with Doanh · **Fri 18 Dec** (1–2 h)
 Doanh gives you the real server address and a credential for `es-01`; you enter them in the setup page (not the code). This works with the simulator too, so do it even if the parts are late. ✓ Your data appears on the real dashboard.
