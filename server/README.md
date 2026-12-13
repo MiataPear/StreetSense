@@ -81,4 +81,36 @@ The mock only ever sends the first three. The last three also come back with HTT
 
 - The fake units send `mode: live` so the dashboard and alerts can be built with them. Before the real deployment, delete `server/streetsense.db` and run `demo-setup` again. This gives a clean database.
 - The station position is a placeholder near VinUni. Set the real one with `add-station` once the site is chosen.
-- Station and unit registration uses the command line on the server laptop. The admin login for the web pages comes in Chat 3.
+- Station and unit registration uses the command line on the server laptop.
+
+## Alerts (D2)
+
+The rules are in `server/alerts.py` (RSD Table 5.4, air quality and unit health only):
+
+| Alert | Severity | Opens when | Closes when |
+|---|---|---|---|
+| PM2.5 warning | warning | PM2.5 >= 35.5 for 3 records in a row (quality ok) | < 30.0 for 3 records in a row |
+| PM2.5 high | high | PM2.5 >= 55.5 for 3 records in a row | < 50.0 for 3 records in a row |
+| Sensor fault | warning | 5 records in a row flagged fault or suspect | 3 ok records in a row |
+| Unit offline | critical | no record or heartbeat for 90 s (a timer checks every 5 s) | next record or heartbeat |
+
+- Values between the clear and raise level keep an alert open.
+- `replay` records never raise alerts. `synthetic` records run the same rules, but their alerts only show with `?mode=synthetic`, never in the public live view.
+- Cooldown 30 min: an alert always opens on screen, but a second notification of the same alert at the same station within 30 min is marked `suppressed`. There is no e-mail yet.
+- A revoked unit never raises an offline alert (vc-01 is revoked since the vehicle counter was dropped).
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /alerts?state=open\|closed\|all&mode=live\|synthetic\|all` | anyone | alert episodes, newest first |
+| `GET /alerts/banner` | anyone | the most severe open alert |
+| `POST /alerts/{id}/ack` | admin | acknowledge an alert |
+| `GET` / `PUT /admin/settings` | admin | thresholds, counts, offline time, cooldown; change without a restart |
+| `POST /admin/inject` | admin | synthetic or replay test records through the live alert logic |
+
+Admin login is HTTP Basic: user `admin`, password `STREETSENSE_ADMIN_PASSWORD` from `.env`. While it is empty or `change-me`, the admin endpoints are switched off.
+
+Run the synthetic tests (RSD Appendix A). They use a temporary database, so the real one is not touched:
+
+```
+python tools/inject_synthetic.py --save
+```

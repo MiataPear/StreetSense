@@ -1,0 +1,14 @@
+StreetSense synthetic alert tests (RSD Appendix A), run 2026-12-13 17:37 UTC
+
+T-AL-01  PASS  30, 36, 37, 38 -> warning opens at record 4, not before
+T-AL-02  PASS  34, 31 -> warning stays open (between clear 30.0 and raise 35.5)
+T-AL-03  PASS  29, 28, 27 -> closes at 27 (third record < 30.0)
+T-AL-09  PASS  36, 37, 38 within 10 min of the close -> episode reopens on screen, notification suppressed (first notification: sent, second: suppressed)
+T-AL-04  PASS  22, 60, 20, 19 -> no alert (single spike filtered)
+T-AL-05  PASS  56, 57, 58 -> warning and high both open at record 3; banner shows PM2.5 high
+T-AL-06  SKIP  SKIPPED: traffic-volume alert dropped with the vehicle counter
+T-AL-07  PASS  no data for 89 s -> no alert; at 90 s -> offline (critical) opens; next record -> closes
+T-AL-08  PASS  5 fault records -> opens at the 5th; 3 ok records -> closes at the 3rd
+T-AL-10  PASS  80.0 x5 labelled replay -> no alert of any kind
+
+RESULT: 9/9 PASS

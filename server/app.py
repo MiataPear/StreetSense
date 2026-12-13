@@ -9,28 +9,63 @@ Endpoints
   GET  /units    registered units, last seen, latest heartbeat
   GET  /         small status page for people (like the mock receiver's page)
 
+Alerts (task D2, server/alerts.py; RSD Tables 5.4, 5.5)
+  GET  /alerts           alert episodes (?state=open|closed|all, ?mode=live|synthetic|all)
+  GET  /alerts/banner    the most severe open alert, for the dashboard banner
+  POST /alerts/{id}/ack  acknowledge an episode                       (admin)
+  GET  /admin/settings   alert thresholds, hysteresis, cooldown        (admin)
+  PUT  /admin/settings   change them without restarting (FR-DB-09)    (admin)
+  POST /admin/inject     synthetic/replay test records through the live alert logic (FR-DS-08, admin)
+
+Admin = HTTP Basic login, user "admin", password STREETSENSE_ADMIN_PASSWORD from .env (NFR-SEC-04).
+
 /ingest answers exactly like tools/mock_server.py (same HTTP codes, same JSON,
 same reasons for schema errors), so a unit only changes the server address.
 Extra statuses the mock never sends: unauthorised, rate_limited, failed.
 They come back the same way (HTTP 200, one result per record).
 """
+import base64
 import html
 import json
+import os
+import secrets
 import sqlite3
 import threading
 import time
 from collections import deque
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 
-from server import db
+from server import alerts, db
 from server.validation import batch_error, check_record, parse_ts
 
 RATE_LIMIT = 10          # submissions per unit per minute (NFR-SEC-08)
 RATE_WINDOW_S = 60.0
 ONLINE_S = 90            # a unit seen less than 90 s ago is online (FR-DB-06)
+OFFLINE_CHECK_S = 5      # how often the timer looks for silent units (FR-AL-03)
+PLACEHOLDER_PASSWORDS = {"", "change-me"}
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def is_admin(request, password):
+    """HTTP Basic login: user "admin" + the admin password (NFR-SEC-04)."""
+    if password in PLACEHOLDER_PASSWORDS:
+        return False
+    auth = request.headers.get("authorization", "")
+    if auth[:6].lower() != "basic ":
+        return False
+    try:
+        user, _, given = base64.b64decode(auth[6:].strip()).decode("utf-8").partition(":")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    return (secrets.compare_digest(user.encode(), b"admin")
+            and secrets.compare_digest(given.encode(), password.encode()))
 
 
 def _json(code, obj):
@@ -103,12 +138,53 @@ def _floor(dt, step):
     return datetime.fromtimestamp(epoch - epoch % step, tz=timezone.utc)
 
 
-def create_app(db_path=None, rate_limiter=None):
+def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
+               offline_check_s=OFFLINE_CHECK_S):
     db_path = db_path or db.db_path_from_env()
     limiter = rate_limiter or RateLimiter()
-    app = FastAPI(title="StreetSense data service")
+    clock = clock or utc_now
+    if admin_password is None:
+        db.load_dotenv()
+        admin_password = os.environ.get("STREETSENSE_ADMIN_PASSWORD", "")
+    alert_lock = threading.Lock()       # the timer thread and requests never change alerts at once
+
+    @asynccontextmanager
+    async def lifespan(app):
+        stop = threading.Event()
+
+        def offline_timer():            # FR-AL-03: runs even when no data arrives
+            while not stop.wait(offline_check_s):
+                try:
+                    con = db.connect(db_path)
+                    try:
+                        with alert_lock:
+                            alerts.check_offline(con, clock())
+                    finally:
+                        con.close()
+                except sqlite3.Error as e:
+                    print(f"offline check failed: {e}", flush=True)
+
+        if offline_check_s:
+            threading.Thread(target=offline_timer, daemon=True, name="offline-timer").start()
+        yield
+        stop.set()
+
+    app = FastAPI(title="StreetSense data service", lifespan=lifespan)
     app.state.db_path = db_path
-    db.connect(db_path).close()          # create the tables now
+    con = db.connect(db_path)            # create the tables now
+    alerts.init(con)
+    con.close()
+
+    def admin_refusal(request):
+        """None if the request is from the admin, otherwise the answer to send back."""
+        if admin_password in PLACEHOLDER_PASSWORDS:
+            return _json(503, {"error": "admin login is off: set STREETSENSE_ADMIN_PASSWORD in .env"
+                                        " (not change-me) and restart the server"})
+        if not is_admin(request, admin_password):
+            return Response(content=json.dumps({"error": "admin login required"}), status_code=401,
+                            media_type="application/json",
+                            headers={"WWW-Authenticate": 'Basic realm="StreetSense admin"'})
+        return None
 
     @app.post("/ingest")
     async def ingest(request: Request):
@@ -142,8 +218,10 @@ def create_app(db_path=None, rate_limiter=None):
                 _log(unit, "-", None, "RATE_LIMITED", f"{len(records)} record(s)")
                 return all_with("rate_limited", "more than 10 submissions per minute, wait and resend")
 
-            received_at = db.now_iso()
+            now = clock()
+            received_at = _fmt(now)
             results = []
+            seen = False
             for i, rec in enumerate(records):
                 status, reason = "rejected", check_record(rec)
                 if not reason:
@@ -154,6 +232,10 @@ def create_app(db_path=None, rate_limiter=None):
                             status = store(con, unit, rec, received_at)
                             con.commit()
                             reason = "already received" if status == "duplicate" else ""
+                            seen = True
+                            if status == "accepted" and rec["kind"] != "heartbeat":
+                                with alert_lock:
+                                    alerts.on_record(con, unit, rec, now)
                         except sqlite3.Error:
                             con.rollback()
                             status, reason = "failed", "temporary server problem, please resend"
@@ -164,11 +246,111 @@ def create_app(db_path=None, rate_limiter=None):
             try:
                 con.execute("UPDATE units SET last_seen = ? WHERE unit_id = ?", (received_at, unit))
                 con.commit()
+                if seen:
+                    with alert_lock:
+                        alerts.on_seen(con, unit, now)
             except sqlite3.Error:
                 pass
             return _json(200, {"results": results})
         finally:
             con.close()
+
+    # ------------------------------------------------------------ alerts (D2)
+    def with_con(fn):
+        con = db.connect(db_path)
+        try:
+            return fn(con)
+        finally:
+            con.close()
+
+    @app.get("/alerts")
+    def list_alerts(state: str = "all", mode: str = "live", limit: int = 200):
+        if state not in ("open", "closed", "all") or mode not in ("live", "synthetic", "all"):
+            return _json(400, {"error": "state is open/closed/all, mode is live/synthetic/all"})
+
+        def run(con):
+            with alert_lock:
+                alerts.check_offline(con, clock())
+            return {"alerts": alerts.list_episodes(con, state, mode, max(1, min(limit, 1000)))}
+        return with_con(run)
+
+    @app.get("/alerts/banner")
+    def alert_banner(mode: str = "live"):
+        if mode not in ("live", "synthetic"):
+            return _json(400, {"error": "mode is live or synthetic"})
+
+        def run(con):
+            with alert_lock:
+                alerts.check_offline(con, clock())
+            return alerts.banner(con, mode)
+        return with_con(run)
+
+    @app.post("/alerts/{episode_id}/ack")
+    def acknowledge(episode_id: int, request: Request):
+        refusal = admin_refusal(request)
+        if refusal:
+            return refusal
+        result = with_con(lambda con: alerts.acknowledge(con, episode_id, "admin", clock()))
+        if result is None:
+            return _json(404, {"error": f"no alert episode {episode_id}"})
+        return {"id": episode_id, "result": result}
+
+    @app.get("/admin/settings")
+    def get_settings(request: Request):
+        refusal = admin_refusal(request)
+        return refusal or {"settings": with_con(alerts.get_settings), "defaults": alerts.DEFAULTS}
+
+    @app.put("/admin/settings")
+    async def put_settings(request: Request):
+        refusal = admin_refusal(request)
+        if refusal:
+            return refusal
+        try:
+            changes = json.loads(await request.body() or b"null")
+        except ValueError:
+            return _json(400, {"error": "body is not valid JSON"})
+        new, error = with_con(lambda con: alerts.update_settings(con, changes))
+        return _json(400, {"error": error}) if error else {"settings": new}
+
+    @app.post("/admin/inject")
+    async def inject(request: Request):
+        """FR-DS-08: scripted synthetic (or replay) records through the live alert logic."""
+        refusal = admin_refusal(request)
+        if refusal:
+            return refusal
+        try:
+            batch = json.loads(await request.body() or b"null")
+        except ValueError:
+            return _json(400, {"error": "body is not valid JSON"})
+        problem = batch_error(batch)
+        if problem:
+            return _json(400, {"error": f"bad batch: {problem}"})
+
+        def run(con):
+            now = clock()
+            results = []
+            for i, rec in enumerate(batch["records"]):
+                reason, events = check_record(rec), []
+                status = "rejected"
+                if not reason:
+                    if rec["kind"] != "heartbeat" and rec["mode"] not in ("synthetic", "replay"):
+                        reason = "inject only takes mode synthetic or replay (live data comes from units)"
+                    elif not con.execute("SELECT 1 FROM units WHERE unit_id = ?", (rec["unit_id"],)).fetchone():
+                        reason = f"unit {rec['unit_id']} is not registered"
+                    else:
+                        status = store(con, rec["unit_id"], rec, _fmt(now))
+                        reason = "already received" if status == "duplicate" else ""
+                        con.execute("UPDATE units SET last_seen = ? WHERE unit_id = ?",
+                                    (_fmt(now), rec["unit_id"]))
+                        con.commit()
+                        with alert_lock:
+                            if status == "accepted" and rec["kind"] != "heartbeat":
+                                events += alerts.on_record(con, rec["unit_id"], rec, now)
+                            events += alerts.on_seen(con, rec["unit_id"], now)
+                seq = rec.get("seq") if isinstance(rec, dict) else None
+                results.append({"index": i, "seq": seq, "status": status, "reason": reason, "events": events})
+            return {"results": results}
+        return with_con(run)
 
     @app.get("/series")
     def series(unit_id: str, field: str, bucket: str = "30s", start: str | None = None,

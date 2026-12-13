@@ -1,6 +1,6 @@
 """Admin commands for the data service (run on the server laptop).
 
-    python -m server.admin demo-setup                 station + vc-01 + es-01, credentials saved to .env
+    python -m server.admin demo-setup                 station + es-01, credential saved to .env
     python -m server.admin add-station "Name" LAT LON
     python -m server.admin add-unit UNIT_ID STATION_ID
     python -m server.admin rotate UNIT_ID              new credential, old one stops working (FR-DS-06)
@@ -24,7 +24,7 @@ from server import db
 
 # Placeholder position near VinUniversity, Gia Lam, Hanoi. Change it to the real site.
 DEMO_STATION = ("StreetSense station 1 (placeholder location)", 20.9897, 105.9442)
-DEMO_UNITS = ("vc-01", "es-01")
+DEMO_UNITS = ("es-01",)   # vc-01 dropped with the vehicle counter (scope change 14 Dec 2026)
 
 
 def env_key(unit_id):

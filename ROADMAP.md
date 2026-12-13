@@ -74,7 +74,7 @@ Intro to ECS/
 ### [x] Chat 2 – Data Service core (Doanh)
 *Done 2026-12-09.* FastAPI + SQLite server: `POST /ingest` (batches 1–10, per-record result, duplicates stored once), `GET /series` with explicit gaps, `tools/fake_unit.py` with a pretend-outage mode, 24 pytest tests.
 
-### [ ] Chat 3 – Alert engine + synthetic injector (Doanh)
+### [x] Chat 3 – Alert engine + synthetic injector (Doanh) – done 14 Dec
 **Goal:** the air-quality alert rules of Table 5.4 with hysteresis and cooldown.
 - PM2.5 warning/high, unit offline (checked by a timer even with no data – FR-AL-03), sensor fault. (No traffic-volume alert.)
 - Synthetic records never raise public alerts (FR-AL-08); admin-only synthetic injection (FR-DS-08).
