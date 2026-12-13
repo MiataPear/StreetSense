@@ -1,5 +1,7 @@
 # StreetSense record definitions (the "contract")
 
+> **Scope change (14 Dec 2026):** the Vehicle Counting Unit was dropped, so only `environmental` records and heartbeats from `es-01` are used. The `traffic` record below stays defined (the server still accepts it) in case the counter is added back later.
+
 Every part of StreetSense talks to the others with small JSON messages called **records**. The vision unit, the ESP32, the server and the test tools all use the format below. If you change it, change it here first, then update the schemas in `common/schemas/` and re-run `python tools/validate_examples.py`.
 
 There are three kinds of record:

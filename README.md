@@ -1,6 +1,9 @@
 # StreetSense
 
-A low-cost station for one road segment in Hanoi. It counts vehicles and measures roadside air quality (PM1.0 / PM2.5 / PM10, temperature, humidity), and shows both on a web dashboard every 30 s.
+A low-cost roadside air-quality station for one street in Hanoi. An ESP32-S3 box measures PM1.0 / PM2.5 / PM10, temperature and humidity every 30 s and sends it to a server that raises alerts and shows a web dashboard.
+
+> Scope change (14 Dec 2026): the vehicle counter and the queue simulator from the RSD were dropped. See `ROADMAP.md`.
+
 VinUniversity CECS, Intro to ECS, Challenge 17, Team 2.
 
 - Requirements: [`docs/StreetSense_RSD_v4_0.pdf`](docs/StreetSense_RSD_v4_0.pdf)
@@ -16,8 +19,8 @@ VinUniversity CECS, Intro to ECS, Challenge 17, Team 2.
 | Folder | What is in it |
 |---|---|
 | `common/` | Record definitions (JSON Schemas + examples) shared by every part |
-| `server/` | Data service (FastAPI + SQLite), alert engine, dashboard, simulator (`server/static/`) |
-| `vision/` | Vehicle Counting Unit (Python, YOLOv8n + ByteTrack) |
+| `server/` | Data service (FastAPI + SQLite), alert engine, dashboard (`server/static/`) |
+| `analysis/` | Data analysis of the collected air data (Python, pandas) |
 | `firmware/` | Environmental Sensing Unit (ESP32, PlatformIO) |
 | `tools/` | Fake units, synthetic alert injector, audit scripts |
 | `tests/` | Automated tests (pytest) |
@@ -72,4 +75,4 @@ All example records should print `OK`.
 
 Secrets never go into the repo (NFR-SEC-07). Copy `.env.example` to `.env` and fill in your values. `.env` is ignored by git.
 
-_Later steps add how to run the server, the vision unit and the firmware here._
+_Later steps add how to run the server and the firmware here. See `server/README.md` for the server._

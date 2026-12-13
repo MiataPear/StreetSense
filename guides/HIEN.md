@@ -72,9 +72,8 @@ Safety: **unplug USB before changing wires.** Double-check 5 V and 3.3 V before 
 ✓ Done when: real readings look sensible (breathe on the SHT41: humidity goes up; PM2.5 indoors is usually 5–60) and real records arrive at the server. Then repeat H3-5 (outage + power cut) on the real board.
 
 ### H4 – Box and site · due **Tue 15 Dec** (site) / **Fri 18 Dec** (box)
-- **Site checklist** (ask Claude to make it from RSD NFR-ENV-01/04/06, NFR-SEC-03): sheltered from rain and sun, box 1.5–3 m high, ≥ 2 m from exhausts, camera spot ≥ 10 m before the stop line, power and Wi-Fi in reach, installable with clamps and cable ties without drilling (NFR-SAF-02). Visit 1–2 sites, fill it in, take photos.
-- **Vietnamese privacy notice** for the camera spot: Doanh sends you the English text; you write the Vietnamese version.
-- **Enclosure:** vents (louvres) so air reaches the sensors but rain and insects don't (NFR-ENV-03), the PMS5003 inlet facing down or sideways, the ESP32 away from the SHT41 so its heat doesn't change the temperature reading. This is your mechanical strength: sketch it, photo it.
+- **Site checklist** (already drafted from RSD NFR-ENV-04/06; drop the camera-spot part): sheltered from rain and sun, box 1.5–3 m high, ≥ 2 m from exhausts, power and Wi-Fi in reach, installable with clamps and cable ties without drilling (NFR-SAF-02). Visit 1–2 sites, fill it in, take photos.
+- **Enclosure:** vents (louvres) so air reaches the sensors but rain and insects don't (NFR-ENV-03), the PMS5003 inlet facing down or sideways, the ESP32 away from the SHT41 so its heat doesn't change the temperature reading. The box, sensor shield and pole bracket are **3D-printed in PETG** (not PLA, which softens in the sun). This is your mechanical strength: CAD it, print it, photo it.
 
 ### H5 – Temperature/humidity accuracy · after H6 (target Fri 18 Dec)
 Put the box next to the reference hygrometer (the lab's, or our Xiaomi Mijia) for 30 minutes and write both readings every 5 minutes. ✓ Pass if within ±1 °C and ±5 %RH (NFR-PER-04). Log the table and a photo.
@@ -82,13 +81,9 @@ Put the box next to the reference hygrometer (the lab's, or our Xiaomi Mijia) fo
 ### H6b – Joining up · with Doanh · **Fri 18 Dec** (1–2 h)
 Doanh gives you the real server address and a credential for `es-01`; you enter them in the setup page (not the code). This works with the simulator too, so do it even if the parts are late. ✓ Your data appears on the real dashboard.
 
-### H7 – Videos and hand counts
-- **Wed 16 Dec:** help Trâm record V1–V3 (hold/fix the camera, check the site).
-- **Sat 19 Dec:** count V1–V3 by hand with Trâm's counting helper, **alone** (don't compare with Doanh's count). Send the CSVs to Trâm.
-
 ### H8 – System tests and report
-- **Sat 19 – Sun 20 Dec:** with Doanh, the 30-minute completeness test, the 10-minute outage test and the power-cycle test with both units running.
-- Report: **4.2 Environmental Sensing Unit** (parts and why, wiring diagram, firmware steps, enclosure, humidity correction), **4.5 Bill of materials** (cost vs. the 100 USD limit, with receipts), **7 Discussion** (site and sensor results). Due Thu 24 Dec. Your slides to Trâm by Fri 25 Dec.
+- **Sat 19 – Sun 20 Dec:** with Doanh, the 30-minute completeness test, the 10-minute outage test and the power-cycle test with the box running.
+- Report: **4.1 Environmental Sensing Unit** (parts and why, wiring diagram, firmware steps, enclosure, humidity correction), **4.4 Bill of materials** (cost vs. the 100 USD limit, with receipts), **7 Discussion** (site and sensor results). Due Thu 24 Dec. Your slides to Trâm by Fri 25 Dec.
 
 ## If you get stuck
 1. Tell Claude exactly what you did, what you see, and paste the full Serial Monitor output or error. A photo of the wiring helps.

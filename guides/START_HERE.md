@@ -4,15 +4,15 @@ You do **not** need to know how to build this already. Each of us builds **one p
 
 | Person | Your guide | Your part |
 |---|---|---|
-| Lê Đăng Doanh | [`DOANH.md`](DOANH.md) | Server, alerts, dashboard, queue simulator, joining everything up |
-| Nguyễn Quỳnh Trâm | [`TRAM.md`](TRAM.md) | Vehicle counter (camera + Python on a laptop) |
+| Lê Đăng Doanh | [`DOANH.md`](DOANH.md) | Server, alerts, dashboard, joining everything up |
+| Nguyễn Quỳnh Trâm | [`TRAM.md`](TRAM.md) | Data analysis of the air data, usability test, slides |
 | Nguyễn Gia Hiển | [`HIEN.md`](HIEN.md) | Air-quality box (ESP32 + dust sensor + temperature/humidity sensor) |
 
 ## How we stay independent
 
 1. **One agreed message format.** Every part sends the same small JSON "records", defined in [`common/records.md`](../common/records.md). As long as you follow it, your part will plug into the others later. **Never change it without telling the group.**
 2. **A fake server for testing.** Until the real server is ready, send your records to the *mock receiver* (`tools/mock_server.py`). It checks your records exactly like the real server will and tells you `accepted` / `duplicate` / `rejected` with a reason.
-3. **Your own folder.** Trâm only edits `vision/`, Hiển only edits `firmware/`, Doanh edits `server/`, `tools/`, `tests/`. Nobody edits someone else's folder, so we never overwrite each other.
+3. **Your own folder.** Trâm only edits `analysis/`, Hiển only edits `firmware/`, Doanh edits `server/`, `tools/`, `tests/`. Nobody edits someone else's folder, so we never overwrite each other.
 4. **Your own test log.** Write your results in `report/logs/<your name>.md` (e.g. `report/logs/tram.md`). Doanh merges them into the final report.
 5. **To-do list:** [`StreetSense_ToDo.xlsx`](../StreetSense_ToDo.xlsx) in the project folder. Set your task's **Status** to *Doing* when you start and *Done* when the "✓" check is true, then commit it with your work.
 
@@ -21,7 +21,6 @@ You do **not** need to know how to build this already. Each of us builds **one p
 | Date | Who | What |
 |---|---|---|
 | Mon 14 Dec | everyone | Lab 5: each person shows their own part working on its own |
-| Thu 17 Dec | Doanh + Trâm (30 min) | Trâm points her counter at the real server instead of the mock |
 | Fri 18 Dec | Doanh + Hiển (1–2 h) | Hiển's ESP32 sends to the real server |
 | Sat 19 – Sun 20 Dec | everyone | System tests, then Lab 6 on Mon 21 Dec |
 
@@ -42,7 +41,7 @@ You do **not** need to know how to build this already. Each of us builds **one p
 In GitHub Desktop:
 1. Click **Fetch origin** / **Pull** first (gets everyone else's work).
 2. Check the changed files on the left are only in **your** folder (and your log file).
-3. Write a short summary like `vision: counts by direction` → **Commit to main** → **Push origin**.
+3. Write a short summary like `analysis: PM2.5 daily chart` → **Commit to main** → **Push origin**.
 
 If GitHub Desktop says there is a *conflict*, don't guess: ask Claude ("GitHub Desktop shows a conflict in X, help me") or ask Doanh.
 

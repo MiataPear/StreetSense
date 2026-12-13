@@ -21,9 +21,9 @@ We request the following components for the Roadside Environmental Sensing Unit.
 
 | # | Component | Qty | Specification | Requirement |
 |---|---|---|---|---|
-| 7 | Enclosure | 1 | ABS project box ~120 × 80 × 50 mm | Splash/insect protection, IP54 intent; NFR-ENV-03 |
-| 8 | Insect mesh, radiation shield for the SHT41 (e.g. stacked plastic saucers) | 1 | – | NFR-ENV-03, NFR-PER-04 (avoid self-heating) |
-| 9 | Mounting: UV-resistant cable ties, 2 pipe clamps | 1 pack | No drilling into public structures | NFR-SAF-02 |
+| 7 | Enclosure | 1 | **3D-printed in PETG** by the team (university printer); no purchase | Splash/insect protection, IP54 intent; NFR-ENV-03 |
+| 8 | Insect mesh (the SHT41 radiation shield is 3D-printed) | 1 | – | NFR-ENV-03, NFR-PER-04 (avoid self-heating) |
+| 9 | Mounting: UV-resistant cable ties (the pole bracket is 3D-printed) | 1 pack | No drilling into public structures | NFR-SAF-02 |
 | 10 | Screw-terminal expansion board **for ESP32-S3 DevKitC-1** | 1 | Must match the S3 DevKitC-1 pin layout (not the plain ESP32 one) | Robust wiring outdoors without soldering |
 
 ## C. Equipment we would like to borrow (not consumed)
@@ -32,17 +32,16 @@ We request the following components for the Roadside Environmental Sensing Unit.
 |---|---|
 | Multimeter | Safe wiring checks |
 | Reference digital thermo-hygrometer (otherwise we buy a Xiaomi Mijia hygrometer) | NFR-PER-04 30-minute co-location test |
-| USB webcam + tripod/clamp (if available) | Vehicle Counting Unit; otherwise we use a phone camera for recorded videos |
 
 ## Cost
 
-Estimated purchase cost if bought by the team: about **1 100 000 VND (~42 USD)** for sections A + B, within the 100 USD limit (NFR-COS-01). Details and Hanoi shops: `report/hardware_shopping_list.md`.
+Estimated purchase cost if bought by the team: about **1 005 000 VND (~39 USD)** for sections A + B, within the 100 USD limit (NFR-COS-01). Details and Hanoi shops: `report/hardware_shopping_list.md`.
 
 ## What we can verify before the components arrive
 
 | Verified in simulation / software now | Needs the physical components |
 |---|---|
 | Record format, 30-s statistics, quality flags, humidity correction logic, sequence numbers, buffering during outages, sending and retry (FR-ES-03…12, 14, 15) | Real sensor readings (FR-ES-01, 02), temperature/RH accuracy (NFR-PER-04), PM2.5 comparison (NFR-PER-05) |
-| Server, alerts, dashboard, simulator (SC-3) | 24 h endurance and power-cycle on the real board (NFR-REL-02, 03) |
-| Vehicle counting on recorded videos (SC-1) | Enclosure, mounting, site installation (NFR-ENV-03…06, NFR-SAF-01/02) |
-| | Live 30-minute completeness and 10-minute outage test with both real units (SC-2) |
+| Server, alerts, dashboard (SC-3 alert tests) | 24 h endurance and power-cycle on the real board (NFR-REL-02, 03) |
+| 3D-printed enclosure design (CAD) | Enclosure fit, mounting, site installation (NFR-ENV-03…06, NFR-SAF-01/02) |
+| | Live 30-minute completeness and 10-minute outage test with the real box (SC-2) |
