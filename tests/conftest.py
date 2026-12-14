@@ -1,5 +1,6 @@
 """Shared test setup: a fresh database per test, with one station and the two units."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -14,6 +15,37 @@ from server import db                      # noqa: E402
 from server.app import RateLimiter, create_app  # noqa: E402
 
 EXAMPLES = ROOT / "common" / "examples"
+
+
+# ---------------------------------------------------------------- Postgres test mode
+# STREETSENSE_TEST_PG=1 python -m pytest -q   runs every test on a real Postgres (pgserver)
+# instead of SQLite files: each test's .db path becomes its own fresh Postgres database.
+if os.environ.get("STREETSENSE_TEST_PG") == "1":
+    import hashlib
+    import tempfile
+
+    import pgserver
+    import psycopg
+
+    _PG_DIR = Path(tempfile.gettempdir()) / "streetsense_pgtest"
+    _server = pgserver.get_server(_PG_DIR, cleanup_mode="stop")
+    _base = _server.get_uri()
+    _made = {}
+    _real_connect = db.connect
+
+    def _pg_connect(target):
+        if db.is_postgres(target):
+            return _real_connect(target)
+        key = str(Path(target).resolve())
+        if key not in _made:
+            name = "t_" + hashlib.sha1(key.encode()).hexdigest()[:16]
+            with psycopg.connect(_base, autocommit=True) as c:
+                c.execute(f"DROP DATABASE IF EXISTS {name}")
+                c.execute(f"CREATE DATABASE {name}")
+            _made[key] = _base.rsplit("/", 1)[0] + "/" + name
+        return _real_connect(_made[key])
+
+    db.connect = _pg_connect
 
 
 def example(name):

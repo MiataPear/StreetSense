@@ -107,9 +107,13 @@ def test_temporary_failure_then_resend(env, monkeypatch):  # FR-DS-04 fault inje
 
 
 def test_credentials_not_stored_in_plaintext(env):        # NFR-SEC-07
-    raw = env.db_path.read_bytes()
+    stored = [r[0] for r in db.connect(env.db_path).execute("SELECT credential_hash FROM units").fetchall()]
     for cred in env.creds.values():
-        assert cred.encode() not in raw
+        assert cred not in stored and db.hash_credential(cred) in stored
+    if env.db_path.exists():                              # SQLite: also check the raw file
+        raw = env.db_path.read_bytes()
+        for cred in env.creds.values():
+            assert cred.encode() not in raw
         assert env.count("SELECT COUNT(*) FROM units WHERE credential_hash = ?",
                          (db.hash_credential(cred),)) == 1
 

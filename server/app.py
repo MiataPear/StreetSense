@@ -37,7 +37,6 @@ import html
 import json
 import os
 import secrets
-import sqlite3
 import threading
 import time
 from collections import deque
@@ -91,8 +90,15 @@ def is_secure(request, local_hosts=LOCAL_HOSTS):
     return peer(request) in local_hosts and not forwarded
 
 
-def client_address(request, local_hosts=LOCAL_HOSTS):
-    """The visitor's address: Cloudflare's header when it came through the tunnel."""
+def client_address(request, local_hosts=LOCAL_HOSTS, behind_proxy=False):
+    """The visitor's address, used to block repeated wrong admin passwords.
+
+    Laptop + tunnel: Cloudflare's header, trusted only when it comes from cloudflared on this laptop.
+    Hosted (behind_proxy, e.g. Render): the last X-Forwarded-For entry, which the platform's proxy
+    adds itself. The first entries can be typed by the visitor, so they are never used."""
+    if behind_proxy:
+        chain = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        return chain[-1] if chain else peer(request)
     if peer(request) in local_hosts and request.headers.get("cf-connecting-ip"):
         return request.headers["cf-connecting-ip"]
     return peer(request)
@@ -208,10 +214,14 @@ def _floor(dt, step):
 
 
 def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
-               offline_check_s=OFFLINE_CHECK_S, local_hosts=LOCAL_HOSTS, login_guard=None):
+               offline_check_s=OFFLINE_CHECK_S, local_hosts=LOCAL_HOSTS, login_guard=None,
+               behind_proxy=None):
     db_path = db_path or db.db_path_from_env()
     limiter = rate_limiter or RateLimiter()
     guard = login_guard or LoginGuard()
+    if behind_proxy is None:        # set STREETSENSE_BEHIND_PROXY=1 on Render (docs/HOSTING.md)
+        db.load_dotenv()
+        behind_proxy = os.environ.get("STREETSENSE_BEHIND_PROXY") == "1"
     clock = clock or utc_now
     if admin_password is None:
         db.load_dotenv()
@@ -231,7 +241,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
                             alerts.check_offline(con, clock())
                     finally:
                         con.close()
-                except sqlite3.Error as e:
+                except db.Error as e:
                     print(f"offline check failed: {e}", flush=True)
 
         if offline_check_s:
@@ -254,7 +264,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
         if not is_secure(request, local_hosts):
             return _json(403, {"error": "admin login only works over HTTPS (the tunnel address)"
                                         " or on the server laptop itself"})
-        who = client_address(request, local_hosts)
+        who = client_address(request, local_hosts, behind_proxy)
         if guard.blocked(who):
             return _json(429, {"error": "too many wrong passwords, wait 10 minutes"})
         if not is_admin(request, admin_password):
@@ -289,7 +299,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
         try:
             try:
                 unit = db.unit_for_credential(con, credential)
-            except sqlite3.Error:
+            except db.Error:
                 return all_with("failed", "temporary server problem, please resend")
             if unit is None:
                 _log("?", "-", None, "UNAUTHORISED", f"{len(records)} record(s), bad credential")
@@ -316,7 +326,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
                             if status == "accepted" and rec["kind"] != "heartbeat":
                                 with alert_lock:
                                     alerts.on_record(con, unit, rec, now)
-                        except sqlite3.Error:
+                        except db.Error:
                             con.rollback()
                             status, reason = "failed", "temporary server problem, please resend"
                 seq = rec.get("seq") if isinstance(rec, dict) else None
@@ -329,7 +339,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
                 if seen:
                     with alert_lock:
                         alerts.on_seen(con, unit, now)
-            except sqlite3.Error:
+            except db.Error:
                 pass
             return _json(200, {"results": results})
         finally:

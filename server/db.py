@@ -1,4 +1,7 @@
-"""SQLite database: tables, connection, and credential helpers.
+"""Database: tables, connection, and credential helpers.
+
+SQLite file on the laptop (default). Postgres when DATABASE_URL is set, e.g. a Neon database
+when hosted on Render (see server/pg.py and docs/HOSTING.md).
 
 Tables
   stations    one row per roadside station (name + GPS, FR-DS-05)
@@ -56,9 +59,28 @@ CREATE INDEX IF NOT EXISTS heartbeats_unit ON heartbeats (unit_id, id);
 """
 
 
+EXTRA_SCHEMAS = []      # other modules (alerts) add their tables here, so Postgres creates them once
+Error = (sqlite3.Error,)
+IntegrityError = (sqlite3.IntegrityError,)
+try:
+    from server import pg as _pg
+    Error += (_pg.Error,)
+    IntegrityError += (_pg.IntegrityError,)
+except ImportError:          # psycopg not installed: SQLite only
+    _pg = None
+
+
+def is_postgres(target):
+    return isinstance(target, str) and target.startswith(("postgres://", "postgresql://"))
+
+
 def db_path_from_env():
-    """Database file: STREETSENSE_DB_PATH from the environment / .env, else server/streetsense.db."""
+    """Where the data lives: DATABASE_URL (Postgres) if set, else STREETSENSE_DB_PATH, else
+    server/streetsense.db."""
     load_dotenv()
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if url:
+        return url
     p = os.environ.get("STREETSENSE_DB_PATH")
     if not p:
         return DEFAULT_DB
@@ -80,6 +102,10 @@ def load_dotenv(path=ROOT / ".env"):
 
 def connect(db_path):
     """Open the database (creating the tables the first time)."""
+    if is_postgres(db_path):
+        if _pg is None:
+            raise RuntimeError("DATABASE_URL is a Postgres address: pip install 'psycopg[binary]'")
+        return _pg.connect(db_path, [SCHEMA, *EXTRA_SCHEMAS])
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(db_path, timeout=10)
     con.row_factory = sqlite3.Row

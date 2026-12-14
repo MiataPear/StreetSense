@@ -77,6 +77,10 @@ The mock only ever sends the first three. The last three also come back with HTT
 - `field`: `total`, `motorcycle`, `car`, `bus`, `truck`, `bicycle`, `pm25_mean`, `pm25_min`, `pm25_max`, `pm25_raw_mean`, `pm1_mean`, `pm10_mean`, `temp_c_mean`, `rh_mean`.
 - `mode` defaults to `live`. Without `start` and `end` you get the last hour.
 
+## Hosting on Render + Neon
+
+For a fixed https address with the laptop off, see [docs/HOSTING.md](../docs/HOSTING.md). The server uses Postgres when `DATABASE_URL` is set (`server/pg.py`), otherwise the SQLite file. Run every test on Postgres with `STREETSENSE_TEST_PG=1 python -m pytest -q` (needs `pip install pgserver`).
+
 ## HTTPS with a Cloudflare quick tunnel (D6)
 
 Needs `cloudflared` once: `winget install --id Cloudflare.cloudflared`.

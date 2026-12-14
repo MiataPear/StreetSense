@@ -19,7 +19,6 @@ Never paste a credential into a file that git tracks: use .env (ignored by git).
 import argparse
 import os
 import re
-import sqlite3
 import sys
 
 from server import db
@@ -136,7 +135,7 @@ def main(argv=None):
                 print(f"{r['unit_id']:8s} heartbeat      {'':9s} {r['n']:6d}")
             if not rows:
                 print("No records yet.")
-    except sqlite3.IntegrityError as e:
+    except db.IntegrityError as e:
         sys.exit(f"Not done: {e} (name or unit already exists, or station id is wrong)")
     except (KeyError, ValueError) as e:
         sys.exit(f"Not done: {e}")

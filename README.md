@@ -76,3 +76,5 @@ All example records should print `OK`.
 Secrets never go into the repo (NFR-SEC-07). Copy `.env.example` to `.env` and fill in your values. `.env` is ignored by git.
 
 _Later steps add how to run the server and the firmware here. See `server/README.md` for the server._
+
+To put the server online with a fixed https address (Render + Neon, free), follow [docs/HOSTING.md](docs/HOSTING.md).

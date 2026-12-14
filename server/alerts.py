@@ -25,6 +25,8 @@ Decisions (also in report/logs/doanh.md):
 """
 from datetime import datetime, timedelta, timezone
 
+from server import db
+
 DEFAULTS = {
     "pm25_warn_raise": 35.5,
     "pm25_warn_clear": 30.0,
@@ -110,6 +112,9 @@ def parse(s):
 
 def init(con):
     con.executescript(SCHEMA)
+
+
+db.EXTRA_SCHEMAS.append(SCHEMA)
 
 
 # ------------------------------------------------------------------ settings (FR-DB-09)
@@ -209,8 +214,8 @@ def _step(con, unit_id, mode, rule, raise_hit, clear_hit, n_raise, n_clear, even
             events.append(ev)
     else:
         if value is not None:
-            con.execute("UPDATE alert_episodes SET peak = MAX(COALESCE(peak, ?), ?) WHERE id = ?",
-                        (value, value, st["open_id"]))
+            con.execute("UPDATE alert_episodes SET peak = CASE WHEN peak IS NULL OR peak < ? THEN ? ELSE peak END"
+                        " WHERE id = ?", (value, value, st["open_id"]))
         st["clear_run"] = st["clear_run"] + 1 if clear_hit else 0
         if st["clear_run"] >= n_clear:
             events.append(_close(con, st["open_id"], rule, unit_id, mode, event_ts, now))

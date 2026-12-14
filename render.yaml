@@ -1,0 +1,28 @@
+# Render Blueprint for the StreetSense data service (see docs/HOSTING.md).
+# Render reads this file when you create a "Blueprint" from the MiataPear/StreetSense repo.
+# No secrets in here: DATABASE_URL is typed into Render's page, the admin password is generated there.
+services:
+  - type: web
+    name: streetsense
+    runtime: python
+    plan: free
+    region: singapore              # closest Render region to Hanoi
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    # Render's proxy ends HTTPS and forwards to the app; trust its forwarding headers so the
+    # app sees https (admin login needs it).
+    # (FORWARDED_ALLOW_IPS below is read by uvicorn.)
+    startCommand: uvicorn server.app:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /units
+    autoDeploy: true               # every push to main deploys
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL          # the Neon connection string (paste it on Render's page)
+        sync: false
+      - key: STREETSENSE_ADMIN_PASSWORD
+        generateValue: true        # Render makes a random one; read it on the Environment page
+      - key: STREETSENSE_BEHIND_PROXY
+        value: "1"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"

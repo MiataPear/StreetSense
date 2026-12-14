@@ -90,3 +90,17 @@ def test_handover_rotates_and_writes_secret(tmp_path, monkeypatch):
     secret = (tmp_path / "es-01_handover.secret").read_text(encoding="utf-8")
     assert new in secret and "https://abc-def.trycloudflare.com/ingest" in secret
     con.close()
+
+
+def test_behind_proxy_uses_last_forwarded_address(tmp_path):     # hosted on Render
+    clock = Clock()
+    app = create_app(tmp_path / "r.db", admin_password=PW, offline_check_s=0, local_hosts=set(),
+                     login_guard=LoginGuard(clock=clock), behind_proxy=True)
+    c = TestClient(app, base_url="https://testserver")     # Render's proxy gives uvicorn an https scheme
+    for i in range(5):                                        # faking the first entry does not help
+        hdr = {"x-forwarded-for": f"10.0.0.{i}, 203.0.113.9"}
+        assert c.get("/admin/settings", headers=basic("guess") | hdr).status_code == 401
+    assert c.get("/admin/settings", headers=basic(PW) | {"x-forwarded-for": "1.1.1.1, 203.0.113.9"}).status_code == 429
+    assert c.get("/admin/settings", headers=basic(PW) | {"x-forwarded-for": "198.51.100.7"}).status_code == 200
+    plain = TestClient(app)                                   # http on a host: admin refused
+    assert plain.get("/admin/settings", headers=basic(PW)).status_code == 403
