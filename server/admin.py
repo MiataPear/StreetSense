@@ -72,8 +72,11 @@ def handover(con, unit_id, env_path=db.ROOT / ".env"):
         "Send it as a header:  Authorization: Bearer <credential>\n"
         "HTTPS: check the server certificate with the ESP32 CA bundle (esp_crt_bundle_attach /\n"
         "WiFiClientSecure::setCACertBundle). Do not use setInsecure().\n"
-        "The quick-tunnel address changes when the tunnel restarts; Doanh will send the new one.\n"
     )
+    if "trycloudflare.com" in url:
+        text += "The quick-tunnel address changes when the tunnel restarts; Doanh will send the new one.\n"
+    else:
+        text += "This address is fixed (hosted on Render); enter it once.\n"
     out = db.ROOT / f"{unit_id}_handover.secret"
     out.write_text(text, encoding="utf-8")
     print(text)
