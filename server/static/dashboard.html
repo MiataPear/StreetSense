@@ -3,97 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>StreetSense air quality</title>
+<!-- Be Vietnam Pro: made for Vietnamese diacritics; without internet the system font is used -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="/static/dashboard.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<!-- Map: MapLibre GL (pinned, checked by hash) with OpenFreeMap tiles; no API key -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css"
+      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<script defer src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"
+        integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script defer src="/static/dashboard.js"></script>
 </head>
 <body>
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
 <header class="top">
-  <div class="brand">
-    <h1 data-t="title">StreetSense air quality</h1>
-    <p class="sub"><span id="station-name"></span> <span class="muted" data-t="tz_note"></span></p>
+  <div class="wrap top-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="6"/>
+        <path d="M7 20c3 0 3-8 6-8s3 8 6 8 3-5 6-5"/>
+      </svg>
+      <div>
+        <h1 data-t="title">StreetSense air quality</h1>
+        <p class="sub"><span id="station-name"></span> <span class="sub-sep" aria-hidden="true"></span> <span data-t="tz_note"></span></p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Pages" data-t-label="nav_label">
+      <a href="#overview" data-view="overview" data-t="nav_overview">Overview</a>
+      <a href="#trends" data-view="trends" data-t="nav_trends">Trends</a>
+      <a href="#alerts" data-view="alerts" data-t="nav_alerts">Alerts</a>
+      <a href="#devices" data-view="devices" data-t="nav_devices">Devices</a>
+    </nav>
+    <label class="lang"><span class="lang-label" data-t="language">Language</span>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="vi">Tiếng Việt</option>
+      </select>
+    </label>
   </div>
-  <nav class="tabs" aria-label="Pages">
-    <a href="#overview" data-view="overview" data-t="nav_overview">Overview</a>
-    <a href="#trends" data-view="trends" data-t="nav_trends">Trends</a>
-    <a href="#alerts" data-view="alerts" data-t="nav_alerts">Alerts</a>
-    <a href="#devices" data-view="devices" data-t="nav_devices">Devices</a>
-  </nav>
-  <label class="lang"><span data-t="language">Language</span>
-    <select id="lang">
-      <option value="en">English</option>
-      <option value="vi">Tiếng Việt</option>
-    </select>
-  </label>
 </header>
 
-<div id="conn" class="conn" hidden data-t="no_server"></div>
+<div id="conn" class="conn" hidden><div class="wrap" data-t="no_server"></div></div>
 
-<main>
+<main id="main" class="wrap" tabindex="-1">
   <!-- Overview: banner, tiles, map (FR-DB-01, 02, 07) -->
-  <section id="view-overview" class="view">
-    <div id="banner" class="banner" role="status" aria-live="polite">
-      <div class="banner-icon" id="banner-icon" aria-hidden="true">?</div>
-      <div class="banner-body">
-        <p class="banner-band" id="banner-band" data-t="loading">Loading…</p>
-        <p class="banner-value" id="banner-value"></p>
+  <section id="view-overview" class="view" aria-labelledby="banner-heading">
+    <div id="banner" class="banner">
+      <h2 id="banner-heading" class="sr-only" data-t="air_now">Air quality now</h2>
+      <div class="banner-main">
+        <div class="banner-head">
+          <span class="banner-icon" id="banner-icon" aria-hidden="true"></span>
+          <p class="banner-band" id="banner-band" role="status" aria-live="polite" data-t="loading">Loading…</p>
+        </div>
         <p class="banner-advice" id="banner-advice"></p>
-        <p class="banner-age muted" id="banner-age"></p>
+      </div>
+      <div class="banner-figure">
+        <p class="banner-number"><span id="banner-num">–</span> <span class="banner-unit" data-t="unit_ugm3">µg/m³</span></p>
+        <p class="banner-value" id="banner-value"></p>
+        <p class="banner-age" id="banner-age"></p>
+      </div>
+      <div class="scale">
+        <p class="scale-title" id="scale-title" data-t="band_scale">PM2.5 bands (µg/m³)</p>
+        <ol class="scale-bar" id="scale" aria-labelledby="scale-title"></ol>
       </div>
     </div>
     <div id="alert-strip" class="alert-strip" hidden>
       <span class="badge" id="alert-strip-badge"></span>
-      <span id="alert-strip-text"></span>
-      <a href="#alerts" data-t="see_alerts">See alerts</a>
+      <span id="alert-strip-text" class="alert-strip-text"></span>
+      <a href="#alerts" class="link" data-t="see_alerts">See alerts</a>
     </div>
+    <h2 class="sr-only" data-t="tiles_title">Latest readings</h2>
     <div class="tiles" id="tiles"></div>
     <div class="card">
-      <h2 data-t="map_title">Station location</h2>
+      <h2 class="card-title" data-t="map_title">Station location</h2>
       <div id="map" class="map"></div>
     </div>
   </section>
 
   <!-- Trends (FR-DB-03, 04, 08) -->
-  <section id="view-trends" class="view" hidden>
-    <div class="filters" role="group" aria-labelledby="horizon-label">
-      <span id="horizon-label" class="muted" data-t="horizon">Time range</span>
-      <button type="button" data-h="1h" data-t="h_1h">1 hour</button>
-      <button type="button" data-h="6h" data-t="h_6h">6 hours</button>
-      <button type="button" data-h="24h" data-t="h_24h">24 hours</button>
-      <button type="button" data-h="7d" data-t="h_7d">7 days</button>
-      <span class="spacer"></span>
-      <a id="csv-link" class="button" href="/export.csv" data-t="download_csv">Download CSV of this range</a>
+  <section id="view-trends" class="view" hidden aria-labelledby="trends-heading">
+    <h2 id="trends-heading" class="sr-only" data-t="nav_trends">Trends</h2>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-labelledby="horizon-label">
+        <span id="horizon-label" class="seg-label" data-t="horizon">Time range</span>
+        <button type="button" data-h="1h" data-t="h_1h">1 hour</button>
+        <button type="button" data-h="6h" data-t="h_6h">6 hours</button>
+        <button type="button" data-h="24h" data-t="h_24h">24 hours</button>
+        <button type="button" data-h="7d" data-t="h_7d">7 days</button>
+      </div>
+      <a id="csv-link" class="button primary" href="/export.csv" data-t="download_csv">Download CSV of this range</a>
     </div>
-    <div class="legend muted">
+    <div class="legend">
       <span><i class="key key-flag"></i><span data-t="legend_flagged"></span></span>
       <span><i class="key key-gap"></i><span data-t="legend_gap"></span></span>
     </div>
-    <div class="card chart-card"><h2 data-t="chart_pm25"></h2><div id="chart-pm25" class="chart"></div></div>
-    <div class="card chart-card"><h2 data-t="chart_temp"></h2><div id="chart-temp" class="chart"></div></div>
-    <div class="card chart-card"><h2 data-t="chart_rh"></h2><div id="chart-rh" class="chart"></div></div>
-    <button type="button" id="table-toggle" data-t="show_table">Show as table</button>
+    <div class="card chart-card"><h2 class="card-title" data-t="chart_pm25"></h2><div id="chart-pm25" class="chart"></div></div>
+    <div class="card chart-card"><h2 class="card-title" data-t="chart_temp"></h2><div id="chart-temp" class="chart"></div></div>
+    <div class="card chart-card"><h2 class="card-title" data-t="chart_rh"></h2><div id="chart-rh" class="chart"></div></div>
+    <div><button type="button" id="table-toggle" data-t="show_table">Show as table</button></div>
     <div id="trend-table" class="table-wrap" hidden></div>
     <div id="tooltip" class="tooltip" hidden></div>
   </section>
 
   <!-- Alerts (FR-DB-05, FR-AL-07) -->
-  <section id="view-alerts" class="view" hidden>
-    <div class="filters">
-      <button type="button" data-state="open" data-t="alerts_open">Open</button>
-      <button type="button" data-state="all" data-t="alerts_all">All</button>
+  <section id="view-alerts" class="view" hidden aria-labelledby="alerts-heading">
+    <h2 id="alerts-heading" class="sr-only" data-t="nav_alerts">Alerts</h2>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-labelledby="alerts-label">
+        <span id="alerts-label" class="sr-only" data-t="nav_alerts">Alerts</span>
+        <button type="button" data-state="open" data-t="alerts_open">Open</button>
+        <button type="button" data-state="all" data-t="alerts_all">All</button>
+      </div>
       <label class="check"><input type="checkbox" id="show-synthetic"> <span data-t="show_synthetic"></span></label>
     </div>
-    <div id="alerts-table" class="table-wrap"></div>
+    <div id="alerts-table" class="table-wrap stack"></div>
     <div class="card admin">
-      <h2 data-t="admin_title">Administrator</h2>
+      <h2 class="card-title" data-t="admin_title">Administrator</h2>
       <form id="admin-form">
-        <label><span data-t="admin_password">Admin password</span>
-          <input type="password" id="admin-pass" autocomplete="current-password"></label>
-        <button type="submit" data-t="admin_login">Log in</button>
+        <label for="admin-pass" data-t="admin_password">Admin password</label>
+        <div class="admin-row">
+          <input type="password" id="admin-pass" autocomplete="current-password">
+          <button type="submit" class="primary" data-t="admin_login">Log in</button>
+        </div>
       </form>
       <p id="admin-state" class="muted"></p>
       <button type="button" id="admin-logout" hidden data-t="admin_logout">Log out</button>
@@ -101,17 +135,19 @@
   </section>
 
   <!-- Device health (FR-DB-06) -->
-  <section id="view-devices" class="view" hidden>
+  <section id="view-devices" class="view" hidden aria-labelledby="devices-heading">
+    <h2 id="devices-heading" class="sr-only" data-t="nav_devices">Devices</h2>
     <p class="muted" data-t="dev_online_note"></p>
-    <div id="devices-table" class="table-wrap"></div>
+    <div id="devices-table" class="table-wrap stack"></div>
   </section>
 </main>
 
 <!-- Always visible (FR-DB-10) -->
 <footer class="disclaimer">
-  <p data-t="disclaimer_pm">PM2.5 measures particles, not all fumes or gases.</p>
-  <p data-t="disclaimer_proto">Informational prototype – not regulatory data.</p>
-  <p data-t="disclaimer_band" class="muted"></p>
+  <div class="wrap">
+    <p><span data-t="disclaimer_pm">PM2.5 measures particles, not all fumes or gases.</span> <span data-t="disclaimer_proto">Informational prototype – not regulatory data.</span></p>
+    <p data-t="disclaimer_band" class="muted"></p>
+  </div>
 </footer>
 </body>
 </html>

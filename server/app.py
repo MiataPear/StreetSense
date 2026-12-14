@@ -23,6 +23,9 @@ Dashboard (task D5, server/dashboard.py and server/static/)
   GET  /export.csv       environmental records of a time range as UTF-8 CSV (FR-DB-08)
 
 Admin = HTTP Basic login, user "admin", password STREETSENSE_ADMIN_PASSWORD from .env (NFR-SEC-04).
+The admin login only works over HTTPS (the Cloudflare tunnel, task D6) or on the laptop itself,
+so the password never crosses Wi-Fi in plain text. After 5 wrong passwords in 10 minutes from
+one address, that address must wait (HTTP 429).
 
 /ingest answers exactly like tools/mock_server.py (same HTTP codes, same JSON,
 same reasons for schema errors), so a unit only changes the server address.
@@ -53,11 +56,70 @@ RATE_WINDOW_S = 60.0
 ONLINE_S = 90            # a unit seen less than 90 s ago is online (FR-DB-06)
 OFFLINE_CHECK_S = 5      # how often the timer looks for silent units (FR-AL-03)
 PLACEHOLDER_PASSWORDS = {"", "change-me"}
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}   # the laptop itself (and cloudflared, which runs on it)
+LOGIN_FAILS = 5                                     # wrong admin passwords allowed per address ...
+LOGIN_WINDOW_S = 600.0                              # ... per 10 minutes
 STATIC_DIR = db.ROOT / "server" / "static"
+
+
+class FreshStaticFiles(StaticFiles):
+    """Dashboard files with "Cache-Control: no-cache": the browser asks every time whether the file changed
+    (a short 304 answer if not), so phones get a new dashboard version at once instead of an old cached one."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def utc_now():
     return datetime.now(timezone.utc)
+
+
+def peer(request):
+    return request.client.host if request.client else ""
+
+
+def is_secure(request, local_hosts=LOCAL_HOSTS):
+    """True if the request came over HTTPS through the tunnel, or straight from this laptop.
+    uvicorn turns cloudflared's X-Forwarded-Proto: https into an https scheme, but only for
+    headers sent from this laptop (its default --forwarded-allow-ips 127.0.0.1), so a device on
+    the Wi-Fi cannot fake it."""
+    if request.url.scheme == "https":
+        return True
+    forwarded = "cf-connecting-ip" in request.headers or "x-forwarded-for" in request.headers
+    return peer(request) in local_hosts and not forwarded
+
+
+def client_address(request, local_hosts=LOCAL_HOSTS):
+    """The visitor's address: Cloudflare's header when it came through the tunnel."""
+    if peer(request) in local_hosts and request.headers.get("cf-connecting-ip"):
+        return request.headers["cf-connecting-ip"]
+    return peer(request)
+
+
+class LoginGuard:
+    """Blocks an address after LOGIN_FAILS wrong admin passwords within LOGIN_WINDOW_S."""
+
+    def __init__(self, fails=LOGIN_FAILS, window_s=LOGIN_WINDOW_S, clock=time.monotonic):
+        self.fails, self.window_s, self.clock = fails, window_s, clock
+        self.hits = {}
+        self.lock = threading.Lock()
+
+    def _recent(self, who):
+        q = self.hits.setdefault(who, deque())
+        now = self.clock()
+        while q and now - q[0] >= self.window_s:
+            q.popleft()
+        return q
+
+    def blocked(self, who):
+        with self.lock:
+            return len(self._recent(who)) >= self.fails
+
+    def failed(self, who):
+        with self.lock:
+            self._recent(who).append(self.clock())
 
 
 def is_admin(request, password):
@@ -146,9 +208,10 @@ def _floor(dt, step):
 
 
 def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
-               offline_check_s=OFFLINE_CHECK_S):
+               offline_check_s=OFFLINE_CHECK_S, local_hosts=LOCAL_HOSTS, login_guard=None):
     db_path = db_path or db.db_path_from_env()
     limiter = rate_limiter or RateLimiter()
+    guard = login_guard or LoginGuard()
     clock = clock or utc_now
     if admin_password is None:
         db.load_dotenv()
@@ -178,7 +241,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
 
     app = FastAPI(title="StreetSense data service", lifespan=lifespan)
     app.state.db_path = db_path
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", FreshStaticFiles(directory=STATIC_DIR), name="static")
     con = db.connect(db_path)            # create the tables now
     alerts.init(con)
     con.close()
@@ -188,7 +251,16 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
         if admin_password in PLACEHOLDER_PASSWORDS:
             return _json(503, {"error": "admin login is off: set STREETSENSE_ADMIN_PASSWORD in .env"
                                         " (not change-me) and restart the server"})
+        if not is_secure(request, local_hosts):
+            return _json(403, {"error": "admin login only works over HTTPS (the tunnel address)"
+                                        " or on the server laptop itself"})
+        who = client_address(request, local_hosts)
+        if guard.blocked(who):
+            return _json(429, {"error": "too many wrong passwords, wait 10 minutes"})
         if not is_admin(request, admin_password):
+            if request.headers.get("authorization"):
+                guard.failed(who)
+                _log(who, "-", None, "ADMIN_LOGIN_FAILED", "")
             return Response(content=json.dumps({"error": "admin login required"}), status_code=401,
                             media_type="application/json",
                             headers={"WWW-Authenticate": 'Basic realm="StreetSense admin"'})

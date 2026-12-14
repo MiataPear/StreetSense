@@ -7,6 +7,7 @@
     python -m server.admin revoke UNIT_ID              block a unit (FR-DS-06)
     python -m server.admin list                        stations and units
     python -m server.admin stats                       how many records are stored, per unit and kind
+    python -m server.admin handover es-01              new credential + https address for the real unit (D6)
 
 Only someone with access to this laptop (and its database file) can run these,
 which is our administrator check for registration until the admin login of
@@ -16,6 +17,7 @@ A credential is printed ONCE. The database only keeps its hash (NFR-SEC-07).
 Never paste a credential into a file that git tracks: use .env (ignored by git).
 """
 import argparse
+import os
 import re
 import sqlite3
 import sys
@@ -53,6 +55,32 @@ def demo_setup(con, env_path=db.ROOT / ".env"):
     print(f"Station id {station_id}: {DEMO_STATION[0]} at {DEMO_STATION[1]}, {DEMO_STATION[2]}")
 
 
+def handover(con, unit_id, env_path=db.ROOT / ".env"):
+    """Give a unit a fresh credential for the real device and write what its builder needs
+    into <unit>_handover.secret (git-ignored). The old credential stops working at once.
+    The fake-unit script keeps working because .env gets the new credential too."""
+    db.load_dotenv(env_path)
+    cred = db.rotate_credential(con, unit_id)
+    save_to_env(env_key(unit_id), cred, env_path)
+    url = os.environ.get("STREETSENSE_PUBLIC_URL", "")
+    ingest = f"{url}/ingest" if url else "(start tools/https_tunnel.py first, then run handover again)"
+    text = (
+        f"StreetSense unit setup for {unit_id} - PRIVATE, do not post in a group chat or commit\n"
+        f"Made {db.now_iso()}\n\n"
+        f"Server address (ingest): {ingest}\n"
+        f"Unit ID:                 {unit_id}\n"
+        f"Unit credential:         {cred}\n\n"
+        "Send it as a header:  Authorization: Bearer <credential>\n"
+        "HTTPS: check the server certificate with the ESP32 CA bundle (esp_crt_bundle_attach /\n"
+        "WiFiClientSecure::setCACertBundle). Do not use setInsecure().\n"
+        "The quick-tunnel address changes when the tunnel restarts; Doanh will send the new one.\n"
+    )
+    out = db.ROOT / f"{unit_id}_handover.secret"
+    out.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Saved to {out.name} (git-ignored). Give it to the unit's builder privately, then delete it.")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="StreetSense data service admin")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -64,7 +92,7 @@ def main(argv=None):
     s = sub.add_parser("add-unit")
     s.add_argument("unit_id")
     s.add_argument("station_id", type=int)
-    for name in ("rotate", "revoke"):
+    for name in ("rotate", "revoke", "handover"):
         sub.add_parser(name).add_argument("unit_id")
     sub.add_parser("list")
     sub.add_parser("stats")
@@ -86,6 +114,8 @@ def main(argv=None):
         elif a.cmd == "rotate":
             cred = db.rotate_credential(con, a.unit_id)
             print(f"New credential for {a.unit_id} (shown once, keep it out of git):\n{cred}")
+        elif a.cmd == "handover":
+            handover(con, a.unit_id)
         elif a.cmd == "revoke":
             db.revoke_unit(con, a.unit_id)
             print(f"{a.unit_id} revoked. 'rotate' gives it a new credential.")

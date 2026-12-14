@@ -81,6 +81,8 @@ Put the box next to the reference hygrometer (the lab's, or our Xiaomi Mijia) fo
 ### H6b – Joining up · with Doanh · **Fri 18 Dec** (1–2 h)
 Doanh gives you the real server address and a credential for `es-01`; you enter them in the setup page (not the code). This works with the simulator too, so do it even if the parts are late. ✓ Your data appears on the real dashboard.
 
+> **HTTPS (D6).** The address looks like `https://something.trycloudflare.com/ingest`. Check the server certificate with the ESP32's built-in CA bundle (`WiFiClientSecure::setCACertBundle` / `esp_crt_bundle_attach`), never `setInsecure()`. The quick-tunnel address changes when the tunnel restarts, so it must be editable on the setup page. Plain `http://` to that address is redirected (301), so the unit must use `https://`.
+
 ### H8 – System tests and report
 - **Sat 19 – Sun 20 Dec:** with Doanh, the 30-minute completeness test, the 10-minute outage test and the power-cycle test with the box running.
 - Report: **4.1 Environmental Sensing Unit** (parts and why, wiring diagram, firmware steps, enclosure, humidity correction), **4.4 Bill of materials** (cost vs. the 100 USD limit, with receipts), **7 Discussion** (site and sensor results). Due Thu 24 Dec. Your slides to Trâm by Fri 25 Dec.

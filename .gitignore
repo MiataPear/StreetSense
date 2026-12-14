@@ -25,6 +25,7 @@ firmware/**/data/config.json
 *.sqlite3
 *.db-journal
 tools/mock_received.jsonl
+*.log
 
 # ---- Videos, frames, model weights (large / privacy) ----
 *.mp4

@@ -111,7 +111,11 @@ def test_dashboard_page_and_static(tmp_path):
     r = client.get("/dashboard")
     assert r.status_code == 200 and "StreetSense" in r.text and "/static/dashboard.js" in r.text
     for f in ("dashboard.js", "dashboard.css", "lang/en.json", "lang/vi.json"):
-        assert client.get(f"/static/{f}").status_code == 200, f
+        r = client.get(f"/static/{f}")
+        assert r.status_code == 200, f
+        assert r.headers["cache-control"] == "no-cache", f              # updates reach browsers at once
+        again = client.get(f"/static/{f}", headers={"If-None-Match": r.headers["etag"]})
+        assert again.status_code == 304, f                              # unchanged file: short answer
 
 
 def test_language_files_match():                                 # NFR-USA-04
@@ -122,6 +126,7 @@ def test_language_files_match():                                 # NFR-USA-04
     for f in ("dashboard.html", "dashboard.js"):
         text = (STATIC / f).read_text(encoding="utf-8")
         used |= set(re.findall(r'data-t="([a-z0-9_]+)"', text))
+        used |= set(re.findall(r'data-t-label="([a-z0-9_]+)"', text))
         used |= set(re.findall(r'\bt\("([a-z0-9_]+)"', text))
     missing = {k for k in used if k not in en}
     assert not missing, missing

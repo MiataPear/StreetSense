@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from server import db  # noqa: E402
-from server.app import create_app  # noqa: E402
+from server.app import LoginGuard, create_app  # noqa: E402
 
 START = datetime(2026, 12, 1, 3, 0, 0, tzinfo=timezone.utc)   # 10:00 Hanoi time, in the past
 
@@ -49,7 +49,8 @@ class Harness:
         password = secrets.token_urlsafe(16)
         self.clock = Clock(START)
         self.client = TestClient(create_app(path, clock=self.clock, admin_password=password,
-                                            offline_check_s=0))
+                                            offline_check_s=0, local_hosts={"testclient"},
+                                            login_guard=LoginGuard(fails=10_000)))
         self.auth = {"Authorization": "Basic " + base64.b64encode(f"admin:{password}".encode()).decode()}
         self.seq = 0
         self.ts = START

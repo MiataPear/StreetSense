@@ -12,8 +12,27 @@ const HORIZONS = {                                   // FR-DB-03
   "7d": { ms: 7 * 24 * 3600e3, bucket: "1h" },
 };
 const BUCKET_S = { "30s": 30, "5m": 300, "1h": 3600 };
-const BAND_ICON = { good: "✓", moderate: "!", elevated: "!!", high: "▲", very_high: "▲▲" };
-const SEV_ICON = { warning: "!", high: "▲", critical: "✕" };
+// RSD Table 5.3: band upper edges for the 5-minute mean PM2.5 (µg/m³), same as server/dashboard.py
+const BANDS = [["good", 0, 12.0], ["moderate", 12.1, 35.4], ["elevated", 35.5, 55.4], ["high", 55.5, 150.4], ["very_high", 150.5, null]];
+// One small set of line icons (24 px grid, drawn in the text colour). Every icon sits next to a text label.
+const ICON_PATHS = {
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  bang: "M12 6v8M12 18v.01",
+  up: "M12 19V6M6.5 11.5L12 6l5.5 5.5",
+  triangle: "M12 3.5L22 20.5H2ZM12 10v4.5M12 17.5v.01",
+  octagon: "M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2ZM12 8v5M12 16.5v.01",
+  question: "M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.1-1.5 2.1v.4M12 18v.01",
+  cross: "M6 6l12 12M18 6L6 18",
+  minus: "M6 12h12",
+};
+const BAND_ICON = { good: "check", moderate: "bang", elevated: "up", high: "triangle", very_high: "octagon" };
+const SEV_ICON = { warning: "bang", high: "triangle", critical: "octagon" };
+const DEV_ICON = { online: "check", offline: "cross", revoked: "minus" };
+function icon(name) {
+  if (!ICON_PATHS[name]) return "";
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"`
+    + ` stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[name]}"/></svg>`;
+}
 const TILES = [
   { field: "pm25_mean", unit: "unit_ugm3", digits: 1, color: "--s-pm25" },
   { field: "pm10_mean", unit: "unit_ugm3", digits: 1, color: "--s-pm25" },
@@ -76,6 +95,13 @@ function fmtNum(v, digits = 1) {
   return v == null ? "–" : Number(v).toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }   // no needless screen-reader re-announcements
+
+function labelCells(box) {                           // phones show each row as a list: every cell gets its column name
+  const heads = [...box.querySelectorAll("thead th")].map((th) => th.textContent);
+  box.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { td.dataset.label = heads[i] || ""; }));
+}
+
 function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 function serverNow() { return Date.now() + state.skewMs; }
@@ -108,6 +134,7 @@ async function loadLanguage(code) {
   localStorage.setItem("ss-lang", code);
   $("#lang").value = code;
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-t-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.tLabel)); });
   document.title = t("title");
 }
 
@@ -119,6 +146,7 @@ function showView(name) {
   document.querySelectorAll(".tabs a").forEach((a) => {
     if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  if (name === "overview" && state.map) requestAnimationFrame(() => state.map.resize());   // it was hidden
   refresh(true);
 }
 
@@ -159,23 +187,41 @@ function renderBanner() {
   const ov = state.overview;
   const b = ov.banner;
   const el = $("#banner");
-  el.className = "banner";
   const age = recordAgeS(ov);
   const current = b.band && age != null && age <= 90;
-  if (!b.band || !current) {
-    $("#banner-icon").textContent = "?";
-    $("#banner-band").textContent = ov.last_record ? t("stale_title") : t("no_data");
-    $("#banner-value").textContent = b.pm25_5min != null ? `${t("five_min_mean")}: ${fmtNum(b.pm25_5min)} ${t("unit_ugm3")}` : "";
-    $("#banner-advice").textContent = t("advice_none");
-    $("#banner-age").textContent = ov.last_record ? t("not_current", { age: fmtAge(age) }) : "";
+  const band = current ? b.band : null;
+  const cls = band ? `banner b-${band}` : "banner";
+  if (el.className !== cls) el.className = cls;
+  const iconName = band ? BAND_ICON[band] : "question";
+  const iconBox = $("#banner-icon");
+  if (iconBox.dataset.icon !== iconName) { iconBox.innerHTML = icon(iconName); iconBox.dataset.icon = iconName; }
+  setText($("#banner-num"), band && b.pm25_5min != null ? fmtNum(b.pm25_5min) : "–");   // an old value is never shown as the figure
+  renderScale(band);
+  if (!band) {
+    setText($("#banner-band"), ov.last_record ? t("stale_title") : t("no_data"));
+    setText($("#banner-value"), t("five_min_mean"));
+    setText($("#banner-advice"), t("advice_none"));
+    setText($("#banner-age"), ov.last_record ? t("not_current", { age: fmtAge(age) }) : "");
     return;
   }
-  el.classList.add(`b-${b.band}`);
-  $("#banner-icon").textContent = BAND_ICON[b.band];
-  $("#banner-band").textContent = t(`band_${b.band}`);
-  $("#banner-value").textContent = `${t("five_min_mean")}: ${fmtNum(b.pm25_5min)} ${t("unit_ugm3")} (${t("from_records", { n: b.n })})`;
-  $("#banner-advice").textContent = t(`advice_${b.band}`);
-  $("#banner-age").textContent = t("updated", { age: fmtAge(age) });
+  setText($("#banner-band"), t(`band_${band}`));
+  setText($("#banner-value"), `${t("five_min_mean")} · ${t("from_records", { n: b.n })}`);
+  setText($("#banner-advice"), t(`advice_${band}`));
+  setText($("#banner-age"), t("updated", { age: fmtAge(age) }));
+}
+
+function renderScale(band) {                         // band scale with the current band marked (not by colour alone)
+  const key = `${state.lang}:${band}`;
+  const box = $("#scale");
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = BANDS.map(([name, lo, hi]) => {
+    const range = hi == null ? `≥ ${fmtNum(lo)}` : `${fmtNum(lo, lo ? 1 : 0)}–${fmtNum(hi)}`;
+    const now = name === band;
+    return `<li class="sc-${name}${now ? " now" : ""}"${now ? ' aria-current="true"' : ""}>`
+      + `<span class="sc-name">${esc(t(`band_${name}`))}${now ? ` <span class="sr-only">(${esc(t("current_band"))})</span>` : ""}</span>`
+      + `<span class="sc-range">${esc(range)}</span></li>`;
+  }).join("");
 }
 
 function renderAlertStrip(banner) {
@@ -184,7 +230,7 @@ function renderAlertStrip(banner) {
   strip.hidden = false;
   const badge = $("#alert-strip-badge");
   badge.className = `badge sev-${banner.highest}`;
-  badge.textContent = `${SEV_ICON[banner.highest]} ${t(`sev_${banner.highest}`)}`;
+  badge.innerHTML = `${icon(SEV_ICON[banner.highest])}${esc(t(`sev_${banner.highest}`))}`;
   const names = banner.open.map((a) => `${t(`rule_${a.rule}`)} (${a.unit_id})`);
   $("#alert-strip-text").textContent = `${t("open_alert")}: ${[...new Set(names)].join(", ")}`;
 }
@@ -198,9 +244,15 @@ function renderTiles() {
       <div class="tile-name">${esc(t(`tile_${tile.field}`))}</div>
       <div class="tile-value">${esc(fmtNum(v, tile.digits))}<span class="tile-unit">${esc(t(tile.unit))}</span></div>
       ${sparkline(ov.trend.values[tile.field], cssVar(tile.color))}
-      <div class="tile-meta"><span>${esc(t("last_hour"))}</span><span>${esc(ov.last_record ? t("updated", { age: fmtAge(age) }) : t("no_data"))}</span></div>
+      <div class="tile-meta"><span>${esc(t("last_hour"))}</span><span class="tile-age">${esc(ov.last_record ? t("updated", { age: fmtAge(age) }) : t("no_data"))}</span></div>
     </div>`;
   }).join("");
+}
+
+function updateTileAges() {                          // only the text changes each second, not the charts
+  const ov = state.overview;
+  const text = ov.last_record ? t("updated", { age: fmtAge(recordAgeS(ov)) }) : t("no_data");
+  document.querySelectorAll(".tile-age").forEach((el) => { el.textContent = text; });
 }
 
 function sparkline(values, color) {
@@ -224,30 +276,71 @@ function sparkline(values, color) {
     <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${dots}</svg>`;
 }
 
+// Map (FR-DB-01): OpenFreeMap vector tiles drawn by MapLibre GL. "Positron" in light mode, "Dark" in dark mode:
+// quiet greys, so the station pin (band colour + icon + text) is the one thing that stands out. No API key.
+const DARK = window.matchMedia("(prefers-color-scheme: dark)");
+const mapStyle = () => `https://tiles.openfreemap.org/styles/${DARK.matches ? "dark" : "positron"}`;
+
+function mapLocale() {                               // MapLibre's own control texts, from the language files
+  return {
+    "Map.Title": t("map_title"), "Marker.Title": t("map_station"),
+    "AttributionControl.ToggleAttribution": t("map_attribution"),
+    "NavigationControl.ZoomIn": t("map_zoom_in"), "NavigationControl.ZoomOut": t("map_zoom_out"),
+    "CooperativeGesturesHandler.WindowsHelpText": t("map_help_windows"),
+    "CooperativeGesturesHandler.MacHelpText": t("map_help_mac"),
+    "CooperativeGesturesHandler.MobileHelpText": t("map_help_mobile"),
+  };
+}
+
 function renderMap() {
   const ov = state.overview;
   if (!ov.station) return;
   const { lat, lon, name } = ov.station;
   const box = $("#map");
-  if (!window.L) {
+  const offline = () => {
+    box.classList.add("map-offline");
     box.textContent = t("map_offline", { lat: lat.toFixed(4), lon: lon.toFixed(4) });
-    return;
-  }
+  };
+  if (!window.maplibregl) { offline(); return; }
   const band = ov.banner.band && (recordAgeS(ov) ?? 1e9) <= 90 ? ov.banner.band : null;
-  const label = `${name} – ${band ? t(`band_${band}`) : t(ov.last_record ? "stale_title" : "no_data")}`;
-  const colors = { good: "--good", moderate: "--warning", elevated: "--serious", high: "--critical", very_high: "--severe" };
-  const color = band ? cssVar(colors[band]) : cssVar("--axis");
-  if (!state.map) {
+  if (!state.map || state.mapLang !== state.lang) {  // control texts are fixed when the map is made
+    if (state.map) state.map.remove();
     box.textContent = "";
-    state.map = L.map(box, { scrollWheelZoom: false }).setView([lat, lon], 13);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: "&copy; OpenStreetMap contributors",
-    }).addTo(state.map);
-    state.marker = L.circleMarker([lat, lon], { radius: 11, weight: 3, color: "#191919", fillOpacity: 0.9 }).addTo(state.map);
-    state.marker.bindTooltip("", { permanent: true, direction: "right", offset: [12, 0] });
+    box.classList.remove("map-offline");
+    try {
+      state.map = new maplibregl.Map({
+        container: box, style: mapStyle(), center: [lon, lat], zoom: 14.5, maxZoom: 18,
+        cooperativeGestures: true,                   // page scrolling is never trapped by the map
+        dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true }, locale: mapLocale(),
+      });
+    } catch (e) {                                    // no WebGL: show the position as text
+      console.warn(e); state.map = null; offline(); return;
+    }
+    state.map.touchZoomRotate.disableRotation();
+    state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    state.pin = document.createElement("div");
+    state.pin.innerHTML = '<span class="pin-dot"></span><span class="pin-label"></span>';
+    new maplibregl.Marker({ element: state.pin, anchor: "left", offset: [-14, 0] }).setLngLat([lon, lat]).addTo(state.map);
+    // keep the station left of centre so its label fits; on phones fold the map credits into the (i) button
+    const fit = () => state.map.jumpTo({ center: [lon, lat], padding: { right: Math.min(260, box.clientWidth * 0.45) } });
+    fit();
+    state.map.on("resize", fit);
+    state.map.on("load", () => {
+      if (box.clientWidth < 600) box.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+    });
+    state.mapLang = state.lang;
+    if (!state.mapThemeWatch) {
+      state.mapThemeWatch = true;
+      DARK.addEventListener("change", () => { if (state.map) state.map.setStyle(mapStyle()); });   // follows the device setting
+    }
   }
-  state.marker.setStyle({ fillColor: color });
-  state.marker.setTooltipContent(esc(label));                 // colour plus a text label (NFR-USA-03)
+  const cls = `pin${band ? ` b-${band}` : ""}`;
+  if (state.pin.className !== cls) {
+    state.pin.className = cls;
+    state.pin.querySelector(".pin-dot").innerHTML = icon(band ? BAND_ICON[band] : "question");
+  }
+  // colour plus an icon plus a text label (NFR-USA-03)
+  setText(state.pin.querySelector(".pin-label"), `${name} – ${band ? t(`band_${band}`) : t(ov.last_record ? "stale_title" : "no_data")}`);
 }
 
 // ------------------------------------------------------------------ trends
@@ -392,7 +485,7 @@ function hover(ev, box) {
   const row = (label, v, unit, digits) => `<div>${esc(t(label))}: <b>${v == null ? esc(t("no_data")) : esc(fmtNum(v, digits)) + " " + esc(t(unit))}</b></div>`;
   tip.innerHTML = `<div class="muted">${esc(fmtTime(new Date(p.t).toISOString()))} (UTC+7)</div>`
     + row("tile_pm25_mean", p.pm, "unit_ugm3", 1)
-    + (p.lo != null ? `<div class="muted">min ${esc(fmtNum(p.lo))} – max ${esc(fmtNum(p.hi))} ${esc(t("unit_ugm3"))}</div>` : "")
+    + (p.lo != null ? `<div class="muted">${esc(t("tip_min_max", { lo: fmtNum(p.lo), hi: fmtNum(p.hi) }))} ${esc(t("unit_ugm3"))}</div>` : "")
     + row("tile_temp_c_mean", p.temp, "unit_c", 1)
     + row("tile_rh_mean", p.rh, "unit_rh", 0)
     + (p.flagged ? `<div>${esc(t("legend_flagged"))}: <b>${p.flagged}</b></div>` : "");
@@ -415,9 +508,9 @@ function renderTrendTable() {
   const rows = tr.pts.slice().reverse().map((p) => `<tr><td>${esc(fmtTime(new Date(p.t).toISOString()))}</td>
     <td class="num">${esc(fmtNum(p.pm))}</td><td class="num">${esc(fmtNum(p.lo))}</td><td class="num">${esc(fmtNum(p.hi))}</td>
     <td class="num">${esc(fmtNum(p.temp))}</td><td class="num">${esc(fmtNum(p.rh, 0))}</td><td class="num">${p.flagged}</td></tr>`).join("");
-  $("#trend-table").innerHTML = `<table><thead><tr><th>${esc(t("col_time"))}</th><th>${esc(t("col_pm25"))}</th>
-    <th>${esc(t("col_pm25_min"))}</th><th>${esc(t("col_pm25_max"))}</th><th>${esc(t("col_temp"))}</th>
-    <th>${esc(t("col_rh"))}</th><th>${esc(t("col_flagged"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $("#trend-table").innerHTML = `<table><thead><tr><th>${esc(t("col_time"))}</th><th class="num">${esc(t("col_pm25"))}</th>
+    <th class="num">${esc(t("col_pm25_min"))}</th><th class="num">${esc(t("col_pm25_max"))}</th><th class="num">${esc(t("col_temp"))}</th>
+    <th class="num">${esc(t("col_rh"))}</th><th class="num">${esc(t("col_flagged"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // ------------------------------------------------------------------ alerts (FR-DB-05)
@@ -428,7 +521,14 @@ async function loadAlerts() {
   const data = await getJSON(`/alerts?state=${state.alertState}&mode=${mode}`);
   const list = data.alerts;
   document.querySelectorAll("[data-state]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.state === state.alertState));
-  if (!list.length) { $("#alerts-table").innerHTML = `<p>${esc(t("no_alerts"))}</p>`; renderAdmin(); return; }
+  if (!list.length) {                                   // empty state: what is empty, why, what to do next
+    const open = state.alertState === "open";
+    $("#alerts-table").innerHTML = `<div class="empty-state"><h3>${esc(t(open ? "empty_open_title" : "empty_all_title"))}</h3>`
+      + `<p>${esc(t(open ? "empty_open_text" : "empty_all_text"))}</p>`
+      + (open ? `<button type="button" data-show-all>${esc(t("show_all_alerts"))}</button>` : "") + `</div>`;
+    renderAdmin();
+    return;
+  }
   const rows = list.map((a) => {
     const unit = a.rule.startsWith("pm25") ? ` ${t("unit_ugm3")}` : "";
     const thUnit = a.rule === "unit_offline" ? ` ${t("unit_s")}` : a.rule === "sensor_fault" ? ` ${t("unit_records")}` : unit;
@@ -436,18 +536,19 @@ async function loadAlerts() {
       ? `${esc(t("ack_yes"))} <span class="muted">${esc(fmtTime(a.ack_at))}</span>`
       : (state.admin ? `<button type="button" data-ack="${a.id}">${esc(t("ack_button"))}</button>` : esc(t("ack_no")));
     return `<tr>
-      <td>${esc(t(`rule_${a.rule}`))} ${a.mode !== "live" ? `<span class="badge synthetic">${esc(t("synthetic_badge"))}</span>` : ""}</td>
-      <td><span class="badge sev-${esc(a.severity)}">${SEV_ICON[a.severity] || ""} ${esc(t(`sev_${a.severity}`))}</span></td>
+      <td><span>${esc(t(`rule_${a.rule}`))} ${a.mode !== "live" ? `<span class="badge synthetic">${esc(t("synthetic_badge"))}</span>` : ""}</span></td>
+      <td><span class="badge sev-${esc(a.severity)}">${icon(SEV_ICON[a.severity])}${esc(t(`sev_${a.severity}`))}</span></td>
       <td><span class="badge st-${a.state}">${esc(t(`state_${a.state}`))}</span></td>
       <td>${esc(a.unit_id)}</td>
       <td>${esc(fmtTime(a.opened))}</td><td>${esc(fmtTime(a.closed))}</td>
       <td class="num">${a.peak == null ? "–" : esc(fmtNum(a.peak)) + esc(unit)}</td>
       <td class="num">${a.threshold == null ? "–" : esc(fmtNum(a.threshold, Number.isInteger(a.threshold) ? 0 : 1)) + esc(thUnit)}</td>
-      <td>${ack}</td></tr>`;
+      <td><span>${ack}</span></td></tr>`;
   }).join("");
   $("#alerts-table").innerHTML = `<table><thead><tr><th>${esc(t("col_type"))}</th><th>${esc(t("col_severity"))}</th>
     <th>${esc(t("col_state"))}</th><th>${esc(t("col_unit"))}</th><th>${esc(t("col_opened"))}</th><th>${esc(t("col_closed"))}</th>
-    <th>${esc(t("col_peak"))}</th><th>${esc(t("col_threshold"))}</th><th>${esc(t("col_ack"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <th class="num">${esc(t("col_peak"))}</th><th class="num">${esc(t("col_threshold"))}</th><th>${esc(t("col_ack"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  labelCells($("#alerts-table"));
   renderAdmin();
 }
 
@@ -488,17 +589,18 @@ async function loadDevices() {
     const seen = u.last_seen ? (now - Date.parse(u.last_seen)) / 1000 : null;
     const na = esc(t("not_applicable"));
     return `<tr><td>${esc(u.unit_id)}</td>
-      <td><span class="badge dev-${st}">${esc(t(`dev_${st}`))}</span></td>
-      <td>${esc(fmtTime(u.last_seen))} <span class="muted">(${esc(seen == null ? t("never") : fmtAge(seen))})</span></td>
+      <td><span class="badge dev-${st}">${icon(DEV_ICON[st])}${esc(t(`dev_${st}`))}</span></td>
+      <td><span>${esc(fmtTime(u.last_seen))} <span class="muted">(${esc(seen == null ? t("never") : fmtAge(seen))})</span></span></td>
       <td class="num">${hb.rssi_dbm ?? na}</td><td class="num">${hb.buffer_depth ?? na}</td>
       <td class="num">${hb.dropped_records ?? na}</td><td class="num">${hb.fps ?? na}</td>
       <td>${esc(hb.sw_version ?? t("not_applicable"))}</td>
       <td>${hb.uptime_s == null ? na : esc(fmtAge(hb.uptime_s))}</td></tr>`;
   }).join("");
   $("#devices-table").innerHTML = `<table><thead><tr><th>${esc(t("col_unit"))}</th><th>${esc(t("col_device_state"))}</th>
-    <th>${esc(t("col_last_seen"))}</th><th>${esc(t("col_signal"))}</th><th>${esc(t("col_buffer"))}</th>
-    <th>${esc(t("col_dropped"))}</th><th>${esc(t("col_rate"))}</th><th>${esc(t("col_version"))}</th>
+    <th>${esc(t("col_last_seen"))}</th><th class="num">${esc(t("col_signal"))}</th><th class="num">${esc(t("col_buffer"))}</th>
+    <th class="num">${esc(t("col_dropped"))}</th><th class="num">${esc(t("col_rate"))}</th><th>${esc(t("col_version"))}</th>
     <th>${esc(t("col_uptime"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  labelCells($("#devices-table"));
 }
 
 // ------------------------------------------------------------------ start
@@ -522,7 +624,11 @@ async function start() {
     state.alertState = b.dataset.state; loadAlerts().catch(console.warn);
   }));
   $("#show-synthetic").addEventListener("change", (e) => { state.showSynthetic = e.target.checked; loadAlerts().catch(console.warn); });
-  $("#alerts-table").addEventListener("click", (e) => { const id = e.target.dataset.ack; if (id) acknowledge(id); });
+  $("#alerts-table").addEventListener("click", (e) => {
+    const id = e.target.dataset.ack;
+    if (id) acknowledge(id);
+    if (e.target.closest("[data-show-all]")) { state.alertState = "all"; loadAlerts().catch(console.warn); }
+  });
   $("#admin-form").addEventListener("submit", (e) => { e.preventDefault(); login($("#admin-pass").value); });
   $("#admin-logout").addEventListener("click", () => { state.admin = ""; sessionStorage.removeItem("ss-admin"); loadAlerts(); });
   $("#table-toggle").addEventListener("click", () => {
@@ -532,11 +638,16 @@ async function start() {
     $("#table-toggle").dataset.t = tb.hidden ? "show_table" : "hide_table";
     if (!tb.hidden) renderTrendTable();
   });
+  // keep the page end clear of the fixed disclaimer, whatever its height in each language
+  const foot = document.querySelector(".disclaimer");
+  new ResizeObserver(() => document.body.style.setProperty("--footer-h", `${foot.offsetHeight + 16}px`)).observe(foot);
   let resizeTimer;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCharts, 150); });
   // "updated x s ago" ticks every second between refreshes
-  setInterval(() => { if (state.view === "overview" && state.overview) { renderBanner(); renderTiles(); } }, 1000);
+  setInterval(() => { if (state.view === "overview" && state.overview) { renderBanner(); updateTileAges(); } }, 1000);
   setInterval(() => refresh(false), OVERVIEW_EVERY_MS);
+  // a hidden tab gets its timers slowed down; fetch at once when it is shown again
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
   showView(location.hash.slice(1) || "overview");
 }
 

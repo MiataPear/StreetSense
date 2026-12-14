@@ -77,6 +77,26 @@ The mock only ever sends the first three. The last three also come back with HTT
 - `field`: `total`, `motorcycle`, `car`, `bus`, `truck`, `bicycle`, `pm25_mean`, `pm25_min`, `pm25_max`, `pm25_raw_mean`, `pm1_mean`, `pm10_mean`, `temp_c_mean`, `rh_mean`.
 - `mode` defaults to `live`. Without `start` and `end` you get the last hour.
 
+## HTTPS with a Cloudflare quick tunnel (D6)
+
+Needs `cloudflared` once: `winget install --id Cloudflare.cloudflared`.
+
+```
+python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+python tools/https_tunnel.py
+```
+
+The second command prints the `https://....trycloudflare.com` address, checks it, and saves it in `.env` as `STREETSENSE_PUBLIC_URL`. Keep its window open; Ctrl+C ends the address.
+
+- The address is new every time the tunnel starts. For a fixed address you need a named tunnel (a Cloudflare account and your own domain).
+- Cloudflare sometimes refuses new quick tunnels for a while (HTTP 429). The script says so; try again later or on another network.
+- Plain `http://` to the tunnel address is redirected to `https://`.
+- With the tunnel, the dashboard is public on the internet. Stop the tunnel when you do not need it.
+- Admin login (acknowledge, settings, inject) only works over HTTPS or on the laptop itself. Over plain Wi-Fi http it is refused (403), so the password never crosses Wi-Fi unencrypted. uvicorn only trusts the tunnel's forwarding headers from the laptop itself, so a Wi-Fi device cannot fake HTTPS.
+- 5 wrong admin passwords from one address in 10 minutes block that address for 10 minutes (429).
+
+**Credential for the real box:** when Hiển is ready, start the tunnel, then run `python -m server.admin handover es-01`. It makes a new es-01 credential (the old one stops working; `.env` gets the new one, so the fake unit still works) and writes the address and credential into `es-01_handover.secret` (git-ignored). Give that file to Hiển privately, then delete it. Run it again after a go-live database reset.
+
 ## Notes
 
 - The fake units send `mode: live` so the dashboard and alerts can be built with them. Before the real deployment, delete `server/streetsense.db` and run `demo-setup` again. This gives a clean database.
@@ -95,9 +115,13 @@ Open http://127.0.0.1:8000/dashboard while the server runs. On another device on
 | Devices | online/offline, last seen, signal, buffer, dropped records, version, uptime | FR-DB-06 |
 
 - Refresh: the overview every 15 s, the other pages every 30 s, no reload needed.
+- The page and its files are sent with `Cache-Control: no-cache`, so after an update a browser loads the new version on its next visit.
 - All times are UTC+7. Every badge has a text label, not only a colour. Light and dark mode follow the device.
 - Text is in `server/static/lang/en.json` and `vi.json`. To change wording, edit only those files. The Vietnamese text should be checked by a native speaker.
-- The map needs internet (OpenStreetMap). Without it the page shows the coordinates instead.
+- The map needs internet: OpenFreeMap tiles (OpenStreetMap data, free, no API key, no view limit) drawn by MapLibre GL 5.24.1 from unpkg, pinned with an integrity hash. Light mode uses the "Positron" style, dark mode "Dark". Without internet (or without WebGL) the page shows the coordinates instead.
+- Google Maps would need an API key on a Google Cloud billing account; CARTO tiles now also ask for a key. That is why OpenFreeMap is used.
+- The font (Be Vietnam Pro) comes from Google Fonts. Without internet the system font is used.
+- Design rules (one type scale, 4-px spacing, colours as tokens in `dashboard.css`) and the last audit: `report/evidence/d5_redesign_audit.md`.
 - The traffic disclaimer of FR-DB-10 is left out because the vehicle counter was dropped.
 - If the newest record is more than 90 s old, the banner says "No current data" instead of showing an old band.
 
