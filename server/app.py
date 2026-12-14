@@ -17,6 +17,11 @@ Alerts (task D2, server/alerts.py; RSD Tables 5.4, 5.5)
   PUT  /admin/settings   change them without restarting (FR-DB-09)    (admin)
   POST /admin/inject     synthetic/replay test records through the live alert logic (FR-DS-08, admin)
 
+Dashboard (task D5, server/dashboard.py and server/static/)
+  GET  /dashboard        the web dashboard for people
+  GET  /overview         banner, tiles and 1-hour trends for the dashboard (FR-DB-02)
+  GET  /export.csv       environmental records of a time range as UTF-8 CSV (FR-DB-08)
+
 Admin = HTTP Basic login, user "admin", password STREETSENSE_ADMIN_PASSWORD from .env (NFR-SEC-04).
 
 /ingest answers exactly like tools/mock_server.py (same HTTP codes, same JSON,
@@ -37,9 +42,10 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 
-from server import alerts, db
+from server import alerts, dashboard, db
 from server.validation import batch_error, check_record, parse_ts
 
 RATE_LIMIT = 10          # submissions per unit per minute (NFR-SEC-08)
@@ -47,6 +53,7 @@ RATE_WINDOW_S = 60.0
 ONLINE_S = 90            # a unit seen less than 90 s ago is online (FR-DB-06)
 OFFLINE_CHECK_S = 5      # how often the timer looks for silent units (FR-AL-03)
 PLACEHOLDER_PASSWORDS = {"", "change-me"}
+STATIC_DIR = db.ROOT / "server" / "static"
 
 
 def utc_now():
@@ -171,6 +178,7 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
 
     app = FastAPI(title="StreetSense data service", lifespan=lifespan)
     app.state.db_path = db_path
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     con = db.connect(db_path)            # create the tables now
     alerts.init(con)
     con.close()
@@ -410,7 +418,35 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
 
     @app.get("/units")
     def units():
-        return {"units": _unit_rows(db_path)}
+        return {"units": _unit_rows(db_path, clock())}
+
+    # ------------------------------------------------------------ dashboard (D5)
+    @app.get("/dashboard")
+    def dashboard_page():
+        return FileResponse(STATIC_DIR / "dashboard.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/overview")
+    def overview(unit_id: str | None = None):
+        return with_con(lambda con: dashboard.overview(con, clock(), unit_id))
+
+    @app.get("/export.csv")
+    def export_csv(start: str | None = None, end: str | None = None, unit_id: str | None = None,
+                   mode: str = "live"):
+        if mode not in ("live", "replay"):
+            return _json(400, {"error": "mode is live or replay (synthetic test data is never exported)"})
+        try:
+            end_dt = parse_ts(end) if end else clock().replace(microsecond=0)
+            start_dt = parse_ts(start) if start else end_dt - timedelta(hours=24)
+        except ValueError:
+            return _json(400, {"error": "start and end look like 2026-12-08T06:30:00Z"})
+        if end_dt <= start_dt:
+            return _json(400, {"error": "end must be after start"})
+        if end_dt - start_dt > timedelta(days=dashboard.MAX_EXPORT_DAYS):
+            return _json(400, {"error": f"at most {dashboard.MAX_EXPORT_DAYS} days per file"})
+        text, _ = with_con(lambda con: dashboard.export_csv(con, start_dt, end_dt, unit_id, mode))
+        name = f"streetsense_{unit_id or 'all'}_{start_dt:%Y%m%dT%H%M}Z_{end_dt:%Y%m%dT%H%M}Z.csv"
+        return Response(content=text.encode("utf-8"), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/", response_class=HTMLResponse)
     def status_page():
@@ -418,12 +454,13 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
             f"<tr><td>{html.escape(u['unit_id'])}</td><td>{html.escape(u['station'])}</td>"
             f"<td>{u['traffic']}</td><td>{u['environmental']}</td><td>{u['heartbeats']}</td>"
             f"<td>{u['last_seen'] or '-'}</td><td>{'online' if u['online'] else 'offline'}</td></tr>"
-            for u in _unit_rows(db_path)
+            for u in _unit_rows(db_path, clock())
         ) or "<tr><td colspan=7>No units registered yet (python -m server.admin demo-setup)</td></tr>"
         return (
             "<!DOCTYPE html><meta charset=utf-8><meta http-equiv=refresh content=5>"
             "<title>StreetSense data service</title><body style='font-family:sans-serif'>"
-            "<h1>StreetSense data service</h1><p>Refreshes every 5 s. Times are UTC.</p>"
+            "<h1>StreetSense data service</h1><p>Refreshes every 5 s. Times are UTC."
+            " <a href='/dashboard'>Open the dashboard</a></p>"
             "<table border=1 cellpadding=6><tr><th>Unit</th><th>Station</th><th>Traffic records</th>"
             "<th>Environmental records</th><th>Heartbeats</th><th>Last seen (UTC)</th><th>State</th></tr>"
             f"{rows}</table></body>"
@@ -432,11 +469,11 @@ def create_app(db_path=None, rate_limiter=None, clock=None, admin_password=None,
     return app
 
 
-def _unit_rows(db_path):
+def _unit_rows(db_path, now=None):
     con = db.connect(db_path)
     try:
         out = []
-        now = datetime.now(timezone.utc)
+        now = now or datetime.now(timezone.utc)
         for u in con.execute(
             "SELECT u.unit_id, u.active, u.last_seen, s.name, s.lat, s.lon FROM units u"
             " JOIN stations s ON s.id = u.station_id ORDER BY u.unit_id"

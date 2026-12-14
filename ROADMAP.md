@@ -83,7 +83,7 @@ Intro to ECS/
 
 > Starter prompt: *(common prefix)* Build the alert engine (RSD Tables 5.4, 5.5) for the air-quality and unit-health rules only (no traffic), and a script that runs the matching synthetic tests in Appendix A.
 
-### [ ] Chat 4 – Web dashboard (Doanh)
+### [x] Chat 4 – Web dashboard (Doanh) – built 14 Dec
 **Goal:** the pages people see.
 - Overview: Leaflet map of Hanoi with the station, PM2.5 band banner + advice (Table 5.3), tiles (PM2.5, PM10, temperature, humidity) with 1-hour trend and "updated x s ago", auto-refresh 15 s (FR-DB-01, 02, 07).
 - Trends 1 h / 6 h / 24 h / 7 d; PM2.5 with temperature/RH, shaded suspect/fault, gaps not interpolated (FR-DB-03, 04).

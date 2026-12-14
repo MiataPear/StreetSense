@@ -83,6 +83,26 @@ The mock only ever sends the first three. The last three also come back with HTT
 - The station position is a placeholder near VinUni. Set the real one with `add-station` once the site is chosen.
 - Station and unit registration uses the command line on the server laptop.
 
+## Dashboard (D5)
+
+Open http://127.0.0.1:8000/dashboard while the server runs. On another device on the same Wi-Fi, use the laptop's IP address instead of 127.0.0.1 (start uvicorn with `--host 0.0.0.0`).
+
+| Page | What it shows | Requirements |
+|---|---|---|
+| Overview | air-quality band for the 5-minute mean PM2.5 with advice, open-alert box, tiles (PM2.5, PM10, temperature, humidity) with a 1-hour trend and "updated x ago", map | FR-DB-01, 02, 07 |
+| Trends | 1 h / 6 h / 24 h / 7 d charts: PM2.5 (mean line + min-max band), temperature, humidity; suspect/fault shaded; gaps left empty; hover for values; table view; CSV download | FR-DB-03, 04, 08 |
+| Alerts | open or all alerts, synthetic ones only when ticked (badged); admin login to acknowledge | FR-DB-05 |
+| Devices | online/offline, last seen, signal, buffer, dropped records, version, uptime | FR-DB-06 |
+
+- Refresh: the overview every 15 s, the other pages every 30 s, no reload needed.
+- All times are UTC+7. Every badge has a text label, not only a colour. Light and dark mode follow the device.
+- Text is in `server/static/lang/en.json` and `vi.json`. To change wording, edit only those files. The Vietnamese text should be checked by a native speaker.
+- The map needs internet (OpenStreetMap). Without it the page shows the coordinates instead.
+- The traffic disclaimer of FR-DB-10 is left out because the vehicle counter was dropped.
+- If the newest record is more than 90 s old, the banner says "No current data" instead of showing an old band.
+
+Data endpoints used by the page: `GET /overview` (banner, tiles, 1-hour trends) and `GET /export.csv?start=&end=&unit_id=` (UTF-8 CSV, live data only; synthetic records are never exported; default the last 24 h).
+
 ## Alerts (D2)
 
 The rules are in `server/alerts.py` (RSD Table 5.4, air quality and unit health only):
